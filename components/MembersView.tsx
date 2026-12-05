@@ -20,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { removeTeamMember } from "@/app/actions/chat";
+import type { TeamRole } from "@/lib/roles";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
@@ -28,6 +29,7 @@ interface Profile {
   name: string | null;
   email: string;
   avatarUrl: string | null;
+  role?: TeamRole;
   taskCount?: number;
 }
 
@@ -36,6 +38,7 @@ interface MembersViewProps {
   teamName: string;
   members: Profile[];
   currentUserId: string;
+  currentUserRole?: TeamRole;
   creatorId?: string;
 }
 
@@ -44,6 +47,7 @@ export default function MembersView({
   teamName,
   members,
   currentUserId,
+  currentUserRole,
   creatorId,
 }: MembersViewProps) {
   const router = useRouter();
@@ -292,8 +296,19 @@ export default function MembersView({
                 {filteredMembers.map((member) => {
                   const memberName = member.name || member.email.split("@")[0];
                   const isCurrent = member.id === currentUserId;
-                  const isOwner = member.id === creatorId;
-                  const currentUserIsOwner = currentUserId === creatorId;
+                  const isOwner =
+                    member.role === "owner" || member.id === creatorId;
+                  const isAdmin = member.role === "admin";
+                  const canModerate =
+                    currentUserRole === "owner" ||
+                    currentUserRole === "admin" ||
+                    currentUserId === creatorId;
+                  // Admins cannot remove the owner or other admins.
+                  const canRemoveThis =
+                    !isCurrent &&
+                    !isOwner &&
+                    canModerate &&
+                    !(currentUserRole === "admin" && isAdmin);
 
                   // Initials
                   const memberInitials = memberName
@@ -368,6 +383,11 @@ export default function MembersView({
                                 <Shield className="h-2.5 w-2.5" />
                                 Owner
                               </span>
+                            ) : isAdmin ? (
+                              <span className="inline-flex items-center gap-0.5 rounded bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-indigo-700">
+                                <Shield className="h-2.5 w-2.5" />
+                                Admin
+                              </span>
                             ) : (
                               <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-500">
                                 Member
@@ -377,7 +397,7 @@ export default function MembersView({
                         </div>
 
                         {/* Action buttons */}
-                        {(!isOwner && (currentUserIsOwner || isCurrent)) && (
+                        {(!isOwner && (canModerate || isCurrent)) && (
                           <div className="pt-2 border-t border-zinc-100">
                             {isCurrent ? (
                               <Button
@@ -391,7 +411,7 @@ export default function MembersView({
                                 {isActionInProgress === currentUserId ? "Leaving..." : "Leave Workspace"}
                               </Button>
                             ) : (
-                              currentUserIsOwner && (
+                              canRemoveThis && (
                                 <Button
                                   variant="destructive"
                                   size="sm"
@@ -461,7 +481,8 @@ export default function MembersView({
               </CardHeader>
               <CardContent className="text-xs text-zinc-500 space-y-3">
                 <p>
-                  Only the workspace creator can rename or delete this workspace, and remove existing team members.
+                  Workspace owners and admins can remove members. Admins cannot
+                  remove the owner or other admins, and the owner cannot leave.
                 </p>
                 <p>
                   Members can choose to leave the workspace at any time, which clears their credentials and access logs.

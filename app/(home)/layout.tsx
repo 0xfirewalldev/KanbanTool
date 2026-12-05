@@ -24,10 +24,9 @@ export default async function HomeLayout({ children }: HomeLayoutProps) {
   }
 
   const userTeams = userId ? await getUserTeams() : [];
-  const teamIds = userTeams.map((t) => t.id);
 
   // Only show projects that belong to a workspace the current user is a member of.
-  const initialProjects = await getProjects(teamIds);
+  const initialProjects = await getProjects();
 
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-950">

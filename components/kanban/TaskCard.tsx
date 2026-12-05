@@ -35,8 +35,8 @@ export default function TaskCard({
     {
       critical: { label: "Critical", badgeClass: "text-red-755 bg-red-50 border-red-100" },
       high:     { label: "High",     badgeClass: "text-orange-755 bg-orange-50 border-orange-100" },
-      medium:   { label: "Medium",   badgeClass: "text-blue-750 bg-blue-50 border-blue-100" },
-      low:      { label: "Low",      badgeClass: "text-zinc-650 bg-zinc-55 border-zinc-200" },
+      medium:   { label: "Medium",   badgeClass: "text-blue-700 bg-blue-50 border-blue-100" },
+      low:      { label: "Low",      badgeClass: "text-zinc-600 bg-zinc-50 border-zinc-200" },
     };
 
   const priorityMeta =
@@ -97,7 +97,7 @@ export default function TaskCard({
         className={`w-full rounded-lg border bg-white p-4 shadow-sm transition-colors ${
           isBlocked
             ? "border-l-3 border-l-red-500 border-zinc-200 hover:border-zinc-300"
-            : "border-zinc-200 hover:border-zinc-350"
+            : "border-zinc-200 hover:border-zinc-300"
         } ${isDragging ? "shadow-lg" : ""}`}
       >
         <div className="flex items-center justify-between mb-2">
@@ -106,7 +106,7 @@ export default function TaskCard({
               {task.id}
             </span>
             {isBlocked && (
-              <span className="inline-flex items-center gap-0.5 rounded-sm bg-red-50 border border-red-100 px-1 py-0.5 text-[8px] font-bold uppercase tracking-wider text-red-650">
+              <span className="inline-flex items-center gap-0.5 rounded-sm bg-red-50 border border-red-100 px-1 py-0.5 text-[8px] font-bold uppercase tracking-wider text-red-600">
                 <AlertTriangle className="h-2.5 w-2.5" />
                 Blocked
               </span>
@@ -137,7 +137,7 @@ export default function TaskCard({
           </div>
         )}
 
-        <div className="flex items-center justify-between border-t border-zinc-50 pt-2 text-zinc-450">
+        <div className="flex items-center justify-between border-t border-zinc-50 pt-2 text-zinc-400">
           <div className="flex items-center gap-2.5 text-[10px] font-medium text-zinc-500">
             {task.comments > 0 && (
               <div className="flex items-center gap-1 shrink-0">

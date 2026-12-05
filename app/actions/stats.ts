@@ -11,28 +11,28 @@ export async function getStats() {
 
   const [projects, openTasks, completedTasks, teams] = await Promise.all([
     prisma.project.count({
-      where: { team: { members: { some: { id: userId } } } },
+      where: { team: { members: { some: { userId } } } },
     }),
     prisma.task.count({
       where: {
-        project: { team: { members: { some: { id: userId } } } },
+        project: { team: { members: { some: { userId } } } },
         column: { not: "completed" },
       },
     }),
     prisma.task.count({
       where: {
-        project: { team: { members: { some: { id: userId } } } },
+        project: { team: { members: { some: { userId } } } },
         column: "completed",
       },
     }),
     prisma.team.findMany({
-      where: { members: { some: { id: userId } } },
-      include: { members: { select: { id: true } } },
+      where: { members: { some: { userId } } },
+      include: { members: { select: { userId: true } } },
     }),
   ]);
 
   const uniqueMembers = new Set(
-    teams.flatMap((t) => t.members.map((m) => m.id))
+    teams.flatMap((t) => t.members.map((m) => m.userId)),
   );
 
   return {

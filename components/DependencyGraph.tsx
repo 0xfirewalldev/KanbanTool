@@ -80,7 +80,7 @@ const columns = [
 const priorityConfigs: Record<string, { label: string; badgeClass: string }> = {
   critical: {
     label: "Critical",
-    badgeClass: "text-red-750 bg-red-50 border-red-100",
+    badgeClass: "text-red-700 bg-red-50 border-red-100",
   },
   high: {
     label: "High",
@@ -88,9 +88,9 @@ const priorityConfigs: Record<string, { label: string; badgeClass: string }> = {
   },
   medium: {
     label: "Medium",
-    badgeClass: "text-blue-750 bg-blue-50 border-blue-100",
+    badgeClass: "text-blue-700 bg-blue-50 border-blue-100",
   },
-  low: { label: "Low", badgeClass: "text-zinc-600 bg-zinc-55 border-zinc-200" },
+  low: { label: "Low", badgeClass: "text-zinc-600 bg-zinc-50 border-zinc-200" },
 };
 
 export default function DependencyGraph({
@@ -358,7 +358,7 @@ export default function DependencyGraph({
             <h3 className="text-sm font-semibold text-zinc-800">
               Dependency DAG Map
             </h3>
-            <span className="rounded-full bg-zinc-200 px-2 py-0.5 text-xs text-zinc-650">
+            <span className="rounded-full bg-zinc-200 px-2 py-0.5 text-xs text-zinc-600">
               {filteredTasks.length} tasks
             </span>
           </div>
@@ -378,7 +378,7 @@ export default function DependencyGraph({
               <button
                 type="button"
                 onClick={onRefresh}
-                className="rounded-lg border border-zinc-250 p-1.5 hover:bg-zinc-100 hover:text-zinc-900 text-zinc-500 cursor-pointer"
+                className="rounded-lg border border-zinc-200 p-1.5 hover:bg-zinc-100 hover:text-zinc-900 text-zinc-500 cursor-pointer"
                 title="Reload Graph"
               >
                 <RefreshCw className="h-4 w-4" />
@@ -390,7 +390,7 @@ export default function DependencyGraph({
         {/* Viewport canvas wrapper */}
         <div className="w-full overflow-x-auto p-4 scrollbar-thin">
           <div
-            className="canvas-grid relative border border-zinc-150 rounded-xl bg-zinc-50/40"
+            className="canvas-grid relative border border-zinc-200 rounded-xl bg-zinc-50/40"
             style={{
               width: `${layout.canvasWidth}px`,
               height: `${layout.canvasHeight}px`,
@@ -516,7 +516,7 @@ export default function DependencyGraph({
                 priorityConfigs.medium;
 
               // Border design based on status and blocker state
-              let borderClass = "border-zinc-200 hover:border-zinc-350";
+              let borderClass = "border-zinc-200 hover:border-zinc-300";
               if (isSelected) {
                 borderClass =
                   "border-zinc-950 ring-2 ring-zinc-950/10 shadow-md";
@@ -525,7 +525,7 @@ export default function DependencyGraph({
                   "border-red-400 bg-red-50/10 hover:border-red-500 hover:shadow-xs";
               } else if (task.column === "completed") {
                 borderClass =
-                  "border-emerald-250 bg-emerald-50/10 hover:border-emerald-350";
+                  "border-emerald-200 bg-emerald-50/10 hover:border-emerald-300";
               }
 
               // Double size for positioning top-left
@@ -562,7 +562,7 @@ export default function DependencyGraph({
                   </h4>
 
                   <div className="flex items-center justify-between border-t border-zinc-100 pt-1.5 text-[9px]">
-                    <span className="text-zinc-450 truncate max-w-[90px] font-sans">
+                    <span className="text-zinc-400 truncate max-w-[90px] font-sans">
                       {task.assignee?.name ||
                         task.assignee?.email.split("@")[0] ||
                         "Unassigned"}
@@ -607,7 +607,7 @@ export default function DependencyGraph({
               <button
                 type="button"
                 onClick={() => setSelectedTaskId(null)}
-                className="rounded-full p-1 text-zinc-400 hover:bg-zinc-50 hover:text-zinc-850 cursor-pointer"
+                className="rounded-full p-1 text-zinc-400 hover:bg-zinc-50 hover:text-zinc-800 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -705,7 +705,7 @@ export default function DependencyGraph({
                         <button
                           type="button"
                           onClick={() => handleRemoveDependency(dep.id)}
-                          className="rounded p-1 hover:bg-zinc-150 text-zinc-450 hover:text-red-650 transition-colors shrink-0 cursor-pointer"
+                          className="rounded p-1 hover:bg-zinc-200 text-zinc-400 hover:text-red-600 transition-colors shrink-0 cursor-pointer"
                           title="Remove blocker link"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -752,7 +752,7 @@ export default function DependencyGraph({
                   <button
                     type="submit"
                     disabled={isLinking || !targetBlockerId}
-                    className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-lg bg-zinc-950 hover:bg-zinc-850 disabled:opacity-50 text-white text-xs font-semibold transition-all cursor-pointer"
+                    className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 disabled:opacity-50 text-white text-xs font-semibold transition-all cursor-pointer"
                   >
                     {isLinking ? "Linking..." : "Link Selected Task"}
                   </button>

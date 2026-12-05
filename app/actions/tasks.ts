@@ -4,6 +4,15 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/auth/session";
 import { createNotification } from "@/app/actions/notifications";
 import { logActivity } from "@/app/actions/activity";
+import { isTeamAdmin, toMemberProfiles } from "@/lib/roles";
+import {
+  isUniqueViolation,
+  normalizeColumn,
+  normalizeLabels,
+  normalizePriority,
+  normalizeText,
+  normalizeTitle,
+} from "@/lib/validation";
 import { revalidatePath } from "next/cache";
 
 async function verifyProjectAccess(projectId: string): Promise<string> {
@@ -20,14 +29,46 @@ async function verifyProjectAccess(projectId: string): Promise<string> {
     throw new Error("Project not found.");
   }
 
-  if (project.teamId) {
-    const isMember = await prisma.team.findFirst({
-      where: { id: project.teamId, members: { some: { id: userId } } },
-      select: { id: true },
-    });
-    if (!isMember) {
-      throw new Error("You do not have access to this project.");
-    }
+  // Projects must belong to a workspace. Teamless projects are not readable or
+  // writable by anyone — this closes the old fail-open path.
+  if (!project.teamId) {
+    throw new Error("You do not have access to this project.");
+  }
+
+  const isMember = await prisma.team.findFirst({
+    where: { id: project.teamId, members: { some: { userId } } },
+    select: { id: true },
+  });
+  if (!isMember) {
+    throw new Error("You do not have access to this project.");
+  }
+  return userId;
+}
+
+/** Requires the caller to be an owner or admin of the project's workspace. */
+async function verifyProjectAdmin(projectId: string): Promise<string> {
+  const userId = await verifyProjectAccess(projectId);
+
+  const project = await prisma.project.findUnique({
+    where: { id: projectId },
+    select: { teamId: true },
+  });
+  if (!project?.teamId) {
+    throw new Error("Only workspace owners and admins can do this.");
+  }
+
+  const team = await prisma.team.findUnique({
+    where: { id: project.teamId },
+    select: { creatorId: true },
+  });
+  if (team?.creatorId === userId) return userId;
+
+  const membership = await prisma.teamMember.findUnique({
+    where: { teamId_userId: { teamId: project.teamId, userId } },
+    select: { role: true },
+  });
+  if (!isTeamAdmin(membership?.role)) {
+    throw new Error("Only workspace owners and admins can delete projects.");
   }
   return userId;
 }
@@ -41,26 +82,6 @@ async function verifyTaskAccess(taskId: string): Promise<string> {
     throw new Error("Task not found.");
   }
   return verifyProjectAccess(task.projectId);
-}
-
-export async function ensureDefaultProject() {
-  const defaultProjectId = "vertex-core";
-  let project = await prisma.project.findUnique({
-    where: { id: defaultProjectId },
-  });
-  if (!project) {
-    project = await prisma.project.create({
-      data: {
-        id: defaultProjectId,
-        name: "Vertex Core App",
-        summary:
-          "Build the operational workspace for team planning and delivery.",
-        productGoal:
-          "A working app where teams can plan project paths, track blockers, and keep moving without losing ownership.",
-      },
-    });
-  }
-  return project;
 }
 
 export async function getTasks(projectId: string) {
@@ -119,30 +140,42 @@ export async function createTask(
   dueDate: Date | null = null,
 ) {
   const userId = await verifyProjectAccess(projectId);
+
+  const safeTitle = normalizeTitle(title);
+  if (!safeTitle) {
+    throw new Error("Task title is required.");
+  }
+  const safeColumn = normalizeColumn(column);
+  const safePriority = normalizePriority(priority);
+
   const count = await prisma.task.count({ where: { projectId } });
-  let displayId = "";
-  let suffix = count + 1;
-  while (true) {
-    displayId = `VTX-${100 + suffix}`;
-    const existing = await prisma.task.findUnique({
-      where: { id: displayId },
-      select: { id: true },
-    });
-    if (!existing) break;
-    suffix++;
+
+  // Allocate the next display id by attempting the insert and retrying on a
+  // unique-key collision. Concurrent creates can compute the same candidate,
+  // and the primary key is the final arbiter.
+  let task: Awaited<ReturnType<typeof prisma.task.create>> | null = null;
+  for (let attempt = 0; attempt < 50 && !task; attempt++) {
+    const displayId = `VTX-${100 + count + 1 + attempt}`;
+    try {
+      task = await prisma.task.create({
+        data: {
+          id: displayId,
+          title: safeTitle,
+          column: safeColumn,
+          priority: safePriority,
+          dueDate,
+          projectId,
+          creatorId: userId,
+        },
+      });
+    } catch (err: unknown) {
+      if (!isUniqueViolation(err)) throw err;
+    }
   }
 
-  const task = await prisma.task.create({
-    data: {
-      id: displayId,
-      title,
-      column,
-      priority,
-      dueDate,
-      projectId,
-      creatorId: userId,
-    },
-  });
+  if (!task) {
+    throw new Error("Could not allocate a task id. Please try again.");
+  }
 
   const project = await prisma.project.findUnique({
     where: { id: projectId },
@@ -154,8 +187,8 @@ export async function createTask(
     projectId,
     projectName: project?.name,
     taskId: task.id,
-    taskTitle: title,
-    meta: { column, priority },
+    taskTitle: task.title,
+    meta: { column: safeColumn, priority: safePriority },
   });
 
   return task;
@@ -194,14 +227,19 @@ export async function getProjectMembers(projectId: string) {
       team: {
         select: {
           members: {
-            select: { id: true, name: true, email: true, avatarUrl: true },
-            orderBy: { name: "asc" },
+            select: {
+              role: true,
+              user: {
+                select: { id: true, name: true, email: true, avatarUrl: true },
+              },
+            },
+            orderBy: { user: { name: "asc" } },
           },
         },
       },
     },
   });
-  return project?.team?.members ?? [];
+  return toMemberProfiles(project?.team?.members ?? []);
 }
 
 export async function updateTask(
@@ -209,8 +247,6 @@ export async function updateTask(
   data: {
     title?: string;
     assigneeId?: string | null;
-    comments?: number;
-    files?: number;
     column?: string;
     priority?: string;
     dueDate?: Date | null;
@@ -229,7 +265,24 @@ export async function updateTask(
     },
   });
 
-  if (data.assigneeId && data.assigneeId !== current?.assigneeId) {
+  // Counter fields (comments/files) are maintained by their own actions, so a
+  // client can no longer set them directly. Enum-like and free-text fields are
+  // validated server-side.
+  if (data.title !== undefined && !normalizeTitle(data.title)) {
+    throw new Error("Task title is required.");
+  }
+
+  const safeData: typeof data = {
+    ...data,
+    ...(data.title !== undefined && { title: normalizeTitle(data.title) }),
+    ...(data.column !== undefined && { column: normalizeColumn(data.column) }),
+    ...(data.priority !== undefined && {
+      priority: normalizePriority(data.priority),
+    }),
+    ...(data.labels !== undefined && { labels: normalizeLabels(data.labels) }),
+  };
+
+  if (safeData.assigneeId && safeData.assigneeId !== current?.assigneeId) {
     const actorId = await getSessionUserId();
     const actor = actorId
       ? await prisma.profile.findUnique({
@@ -239,7 +292,7 @@ export async function updateTask(
       : null;
 
     await createNotification(
-      data.assigneeId,
+      safeData.assigneeId,
       "task_assigned",
       `${actor?.name ?? "Someone"} assigned you to "${current?.title}"`,
       "/home",
@@ -251,12 +304,12 @@ export async function updateTask(
       projectName: current?.project?.name,
       taskId,
       taskTitle: current?.title,
-      meta: { assigneeId: data.assigneeId },
+      meta: { assigneeId: safeData.assigneeId },
     });
   }
 
   // Destructure relation/array fields from plain scalars
-  const { assigneeId, labels, ...scalarData } = data;
+  const { assigneeId, labels, ...scalarData } = safeData;
 
   return prisma.task.update({
     where: { id: taskId },
@@ -271,15 +324,17 @@ export async function updateTask(
   });
 }
 
-export async function getProjects(teamIds?: string[]) {
-  if (teamIds && teamIds.length > 0) {
-    return prisma.project.findMany({
-      where: { teamId: { in: teamIds } },
-      orderBy: { createdAt: "asc" },
-    });
-  }
-  // No team context (e.g. user has no workspace yet) — nothing to show.
-  return [];
+export async function getProjects() {
+  // The caller's workspace membership is derived from the session, never from a
+  // client-supplied argument. This action used to accept arbitrary team ids,
+  // which let any caller read another workspace's projects.
+  const userId = await getSessionUserId();
+  if (!userId) return [];
+
+  return prisma.project.findMany({
+    where: { team: { members: { some: { userId } } } },
+    orderBy: { createdAt: "asc" },
+  });
 }
 
 export async function createProject(
@@ -298,7 +353,7 @@ export async function createProject(
   // Make sure the user actually belongs to the workspace they're linking to,
   // so projects (and their tasks) can't be created outside the user's teams.
   const membership = await prisma.team.findFirst({
-    where: { id: teamId, members: { some: { id: userId } } },
+    where: { id: teamId, members: { some: { userId } } },
     select: { id: true },
   });
   if (!membership) {
@@ -321,7 +376,7 @@ export async function createProject(
 }
 
 export async function deleteProject(projectId: string) {
-  await verifyProjectAccess(projectId);
+  await verifyProjectAdmin(projectId);
   return prisma.project.delete({ where: { id: projectId } });
 }
 
@@ -344,13 +399,18 @@ export async function getProjectTeamMembers(projectId: string) {
       team: {
         include: {
           members: {
-            select: { id: true, name: true, email: true, avatarUrl: true },
+            select: {
+              role: true,
+              user: {
+                select: { id: true, name: true, email: true, avatarUrl: true },
+              },
+            },
           },
         },
       },
     },
   });
-  return project?.team?.members ?? [];
+  return toMemberProfiles(project?.team?.members ?? []);
 }
 
 export async function getTaskComments(taskId: string) {
@@ -368,6 +428,11 @@ export async function getTaskComments(taskId: string) {
 
 export async function addTaskComment(taskId: string, text: string) {
   const userId = await verifyTaskAccess(taskId);
+
+  const safeText = normalizeText(text, 5000);
+  if (!safeText) {
+    throw new Error("Comment cannot be empty.");
+  }
 
   const comment = await prisma.comment.create({
     data: { text, taskId, authorId: userId },
@@ -508,11 +573,36 @@ export async function deleteTaskAttachment(attachmentId: string) {
   return { success: true };
 }
 
+async function wouldCreateCycle(
+  taskId: string,
+  dependencyId: string,
+): Promise<boolean> {
+  // A cycle exists if `dependencyId` already depends (transitively) on `taskId`,
+  // i.e. adding `taskId -> dependencyId` would close a loop.
+  const visited = new Set<string>();
+  const stack = [dependencyId];
+  while (stack.length > 0) {
+    const currentId = stack.pop() as string;
+    if (currentId === taskId) return true;
+    if (visited.has(currentId)) continue;
+    visited.add(currentId);
+    const node = await prisma.task.findUnique({
+      where: { id: currentId },
+      select: { dependencies: { select: { id: true } } },
+    });
+    for (const dep of node?.dependencies ?? []) stack.push(dep.id);
+  }
+  return false;
+}
+
 export async function addTaskDependency(taskId: string, dependencyId: string) {
   if (taskId === dependencyId)
     throw new Error("A task cannot depend on itself.");
   await verifyTaskAccess(taskId);
   await verifyTaskAccess(dependencyId);
+  if (await wouldCreateCycle(taskId, dependencyId)) {
+    throw new Error("That would create a circular dependency.");
+  }
   const updated = await prisma.task.update({
     where: { id: taskId },
     data: { dependencies: { connect: { id: dependencyId } } },

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserIdFromCookies } from "@/lib/auth/session";
+import { rateLimit } from "@/lib/auth/rate-limit";
 
 const BUCKET = "task-attachments";
 
@@ -42,6 +43,29 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: config.error }, { status: 500 });
   }
 
+  const MAX_BYTES = 20 * 1024 * 1024; // 20 MB
+
+  // ── Reject oversized uploads before buffering the body ───────────────────────
+  const declaredLength = Number(request.headers.get("content-length") ?? "");
+  if (
+    Number.isFinite(declaredLength) &&
+    declaredLength > MAX_BYTES + 64 * 1024
+  ) {
+    return NextResponse.json(
+      { error: "File exceeds the 20 MB limit." },
+      { status: 413 },
+    );
+  }
+
+  // ── Per-user upload rate limit ──────────────────────────────────────────────
+  const uploadLimit = await rateLimit(`rate:upload:${userId}`, 20, 60_000);
+  if (!uploadLimit.success) {
+    return NextResponse.json(
+      { error: "Too many uploads. Please wait a minute and try again." },
+      { status: 429 },
+    );
+  }
+
   // ── Parse body ───────────────────────────────────────────────────────────────
   let formData: FormData;
   try {
@@ -61,7 +85,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const MAX_BYTES = 20 * 1024 * 1024; // 20 MB
   if (file.size > MAX_BYTES) {
     return NextResponse.json(
       { error: "File exceeds the 20 MB limit." },
@@ -77,6 +100,13 @@ export async function POST(request: NextRequest) {
   const safeName = sanitizeFileName(file.name);
   const objectPath = `${userId}/${Date.now()}-${safeName}`;
   const buffer = Buffer.from(await file.arrayBuffer());
+
+  if (buffer.length > MAX_BYTES) {
+    return NextResponse.json(
+      { error: "File exceeds the 20 MB limit." },
+      { status: 413 },
+    );
+  }
 
   const ext = safeName.split(".").pop()?.toLowerCase() || "";
   const SAFE_EXTENSION_MAP: Record<string, string> = {
@@ -105,6 +135,8 @@ export async function POST(request: NextRequest) {
 
   // Magic bytes validation for common formats
   const header = buffer.subarray(0, 4).toString("hex").toUpperCase();
+  const longHeader = buffer.subarray(0, 8).toString("hex").toUpperCase();
+  const OLE2_HEADER = "D0CF11E0A1B11AE1"; // legacy .doc/.xls (OLE2 compound file)
   if (ext === "png" && header !== "89504E47") {
     return NextResponse.json({ error: "Invalid PNG file content." }, { status: 400 });
   }
@@ -120,8 +152,30 @@ export async function POST(request: NextRequest) {
   if (ext === "zip" && header !== "504B0304") {
     return NextResponse.json({ error: "Invalid ZIP archive." }, { status: 400 });
   }
-  if ((ext === "docx" || ext === "xlsx") && header !== "504B0304") {
-    return NextResponse.json({ error: "Invalid document format." }, { status: 400 });
+  if (ext === "doc" || ext === "xls") {
+    // Legacy Office files are OLE2 compound documents, not ZIP archives.
+    if (longHeader !== OLE2_HEADER) {
+      return NextResponse.json(
+        { error: "Invalid Office document content." },
+        { status: 400 },
+      );
+    }
+  }
+  if (ext === "docx" || ext === "xlsx") {
+    // OOXML files are ZIP containers; require the OOXML manifest so a plain
+    // archive renamed to .docx/.xlsx is rejected.
+    if (header !== "504B0304") {
+      return NextResponse.json(
+        { error: "Invalid document format." },
+        { status: 400 },
+      );
+    }
+    if (!buffer.includes(Buffer.from("[Content_Types].xml"))) {
+      return NextResponse.json(
+        { error: "Invalid Office Open XML document." },
+        { status: 400 },
+      );
+    }
   }
   if (ext === "webp") {
     const isWebp =

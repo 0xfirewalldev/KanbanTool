@@ -45,6 +45,7 @@ Every layer of the stack was designed with two things in mind: **developer exper
 ### Team Workspaces
 - Create unlimited workspaces, each with its own projects and members
 - **Shareable invite links** — anyone with the link can join (no invite email required)
+- **Role-based membership** — `owner`, `admin`, `member`; project deletion and member removal require an owner or admin
 - Workspace team chat with persistent message history
 - Member list with avatar, name, and role
 
@@ -98,7 +99,7 @@ Every layer of the stack was designed with two things in mind: **developer exper
                         │ HTTP
 ┌───────────────────────▼─────────────────────────────────────────┐
 │                    Edge Middleware                                │
-│   middleware.ts — HMAC cookie verify → allow / redirect          │
+│   proxy.ts — HMAC cookie verify → allow / redirect               │
 │   Runs on Edge runtime (no Node APIs, no DB, pure crypto)        │
 └───────────────────────┬─────────────────────────────────────────┘
                         │
@@ -145,7 +146,11 @@ Profile ──< Task (assignee)
          ──< Attachment
          ──< Message
          ──< Notification
-         >──< Team (members, many-to-many)
+         ──< TeamMember (membership + role)
+
+TeamMember ──> Team
+           ──> Profile
+           role: owner | admin | member
 
 Team ──< Project
      ──< Message
@@ -160,7 +165,7 @@ Task ──< Comment
 ActivityLog (denormalized — no joins needed for activity feed reads)
 ```
 
-**10 models**, 6 migrations, composite indexes on all hot query paths (`projectId`, `assigneeId`, `taskId`, `userId`, `createdAt`).
+**11 models**, 8 migrations, composite indexes on all hot query paths (`projectId`, `assigneeId`, `taskId`, `userId`, `createdAt`).
 
 ---
 
@@ -182,7 +187,11 @@ Every server action that reads or writes team data calls one of:
 ```
 verifyProjectAccess(projectId)
   → getSessionUserId()                   [throws if no session]
-  → prisma.team.findFirst({ members: { some: { id: userId } } })  [throws if not a member]
+  → prisma.team.findFirst({ members: { some: { userId } } })  [throws if not a member]
+
+verifyProjectAdmin(projectId)
+  → verifyProjectAccess(projectId)
+  → owner (Team.creatorId) or admin (TeamMember.role)  [throws otherwise]
 
 verifyTaskAccess(taskId)
   → resolves task.projectId
@@ -190,7 +199,7 @@ verifyTaskAccess(taskId)
 
 verifyTeamAccess(teamId)
   → getSessionUserId()
-  → prisma.team.findFirst({ members: { some: { id: userId } } })
+  → prisma.team.findFirst({ members: { some: { userId } } })
 ```
 
 ### OAuth
@@ -245,7 +254,7 @@ vertex/
 │   │   │   └── projects/[projectId]/   # Kanban board page
 │   │   ├── teams/
 │   │   │   └── [teamId]/collab/        # Team chat page
-│   │   ├── invite/[teamId]/            # Public invite landing
+│   │   ├── invite/[teamId]/            # Invite landing (requires sign-in)
 │   │   └── settings/
 │   ├── actions/                  # Server Actions
 │   │   ├── tasks.ts              # Task + project CRUD
@@ -291,9 +300,8 @@ vertex/
 │   ├── schema.prisma             # 10-model PostgreSQL schema
 │   └── migrations/               # 6 sequential migrations
 │
-├── middleware.ts                 # Edge route guard (HMAC verify)
-├── next.config.ts                # Security headers + image domains
-└── script/                       # Integration test scripts
+├── proxy.ts                      # Edge route guard (HMAC verify)
+└── next.config.ts                # Security headers + image domains
 ```
 
 ---
@@ -417,11 +425,6 @@ npx prisma migrate dev       # Create and apply a new migration
 npx prisma migrate deploy    # Apply pending migrations (production)
 npx prisma studio            # Open Prisma Studio (visual DB browser)
 
-# Integration tests (require TEST_USER_ID in .env)
-npx tsx script/test-signup.ts
-npx tsx script/test-signin.ts
-npx tsx script/test-tasks.ts
-npx tsx script/test-dependencies.ts
 ```
 
 ---

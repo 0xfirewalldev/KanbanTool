@@ -7,7 +7,8 @@ import { AuthPromptProvider } from "@/lib/contexts/AuthPromptContext";
 
 export const metadata: Metadata = {
   title: "Vertex Canvas",
-  description: "Vertex Canvas is a high-performance...",
+  description:
+    "Vertex is a project management workspace for engineering teams — kanban boards, workflow maps, team chat and activity, built on Next.js.",
 };
 
 export default function RootLayout({

@@ -160,7 +160,7 @@ export default function SettingsForm({ profile }: SettingsFormProps) {
             <h4 className="text-base font-bold text-zinc-900 truncate max-w-full">
               {name || displayName}
             </h4>
-            <p className="text-xs text-zinc-450 mt-1 truncate max-w-full">
+            <p className="text-xs text-zinc-400 mt-1 truncate max-w-full">
               {profile.email}
             </p>
 
@@ -297,7 +297,7 @@ export default function SettingsForm({ profile }: SettingsFormProps) {
                           setSelectedAvatar(profile.avatarUrl || "");
                           if (fileInputRef.current) fileInputRef.current.value = "";
                         }}
-                        className="px-4 py-2 border border-red-200 rounded-lg text-xs font-semibold text-red-650 hover:text-red-750 hover:bg-red-50 transition-colors cursor-pointer"
+                        className="px-4 py-2 border border-red-200 rounded-lg text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
                       >
                         Reset Upload
                       </button>
@@ -331,7 +331,7 @@ export default function SettingsForm({ profile }: SettingsFormProps) {
                       setSelectedAvatar(profile.avatarUrl || "");
                       if (fileInputRef.current) fileInputRef.current.value = "";
                     }}
-                    className="px-4 py-2 border border-zinc-200 rounded-lg text-xs font-semibold text-zinc-650 hover:text-zinc-950 hover:bg-zinc-50 transition-colors cursor-pointer"
+                    className="px-4 py-2 border border-zinc-200 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-950 hover:bg-zinc-50 transition-colors cursor-pointer"
                   >
                     Reset Form
                   </button>

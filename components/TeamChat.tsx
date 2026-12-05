@@ -121,19 +121,20 @@ export default function TeamChat({
     pingPresence().catch(() => {});
     lastPingRef.current = Date.now();
 
-    // Every 2s: ping if the user was active in the last 5s
+    // Every 2s: ping if the user was active in the last 5s. At most one DB
+    // write per 10s per user keeps presence from becoming a write amplifier.
     const heartbeatInterval = setInterval(() => {
       const now = Date.now();
       const lastActivity = lastActivityRef.current ?? now;
       const isInactive = now - lastActivity > 5_000;
-      const recentlyPinged = now - lastPingRef.current < 3_000;
+      const recentlyPinged = now - lastPingRef.current < 10_000;
       if (!isInactive && !recentlyPinged) {
         pingPresence().catch(() => {});
         lastPingRef.current = now;
       }
     }, 2_000);
 
-    // Fetch real presence from DB every 5s
+    // Fetch real presence from DB every 10s
     const fetchPresence = async () => {
       try {
         const presence = await getTeamPresence(teamId);
@@ -141,7 +142,7 @@ export default function TeamChat({
       } catch {}
     };
     fetchPresence();
-    const presenceInterval = setInterval(fetchPresence, 5_000);
+    const presenceInterval = setInterval(fetchPresence, 10_000);
 
     return () => {
       activityEvents.forEach((e) =>
@@ -430,7 +431,7 @@ export default function TeamChat({
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
                   placeholder={`Message ${teamName} sync channel...`}
-                  className="w-full h-11 pl-4 pr-12 rounded-xl border border-zinc-200 bg-white text-sm text-zinc-900 placeholder-zinc-450 focus:outline-hidden focus:border-zinc-950 focus:ring-1 focus:ring-zinc-950 transition-all"
+                  className="w-full h-11 pl-4 pr-12 rounded-xl border border-zinc-200 bg-white text-sm text-zinc-900 placeholder-zinc-400 focus:outline-hidden focus:border-zinc-950 focus:ring-1 focus:ring-zinc-950 transition-all"
                 />
                 <button
                   type="submit"
@@ -468,7 +469,7 @@ export default function TeamChat({
                   {activeTasks.map((task) => (
                     <div
                       key={task.id}
-                      className="p-3 bg-white border border-zinc-150 rounded-lg shadow-2xs hover:border-zinc-350 transition-all"
+                      className="p-3 bg-white border border-zinc-200 rounded-lg shadow-2xs hover:border-zinc-300 transition-all"
                     >
                       <div className="flex justify-between items-start mb-1 gap-2">
                         <span className="font-mono text-[9px] font-bold text-zinc-400">
@@ -481,7 +482,7 @@ export default function TeamChat({
                       <h4 className="text-xs font-medium text-zinc-800 leading-snug line-clamp-2">
                         {task.title}
                       </h4>
-                      <div className="mt-2 flex justify-between items-center text-[10px] text-zinc-450 font-sans">
+                      <div className="mt-2 flex justify-between items-center text-[10px] text-zinc-400 font-sans">
                         <span>
                           Owner: {task.assignee?.name || "Unassigned"}
                         </span>
@@ -508,7 +509,7 @@ export default function TeamChat({
                     return (
                       <div
                         key={task.id}
-                        className="p-3 bg-white border border-zinc-150 rounded-lg shadow-2xs hover:border-zinc-350 transition-all"
+                        className="p-3 bg-white border border-zinc-200 rounded-lg shadow-2xs hover:border-zinc-300 transition-all"
                       >
                         <div className="flex justify-between items-start mb-1 gap-2">
                           <span className="font-mono text-[9px] font-bold text-zinc-400">

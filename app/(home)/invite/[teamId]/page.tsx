@@ -28,12 +28,12 @@ export default async function InvitePage({ params }: PageProps) {
     where: { id: teamId },
     include: {
       members: {
-        select: { id: true },
+        select: { userId: true },
       },
     },
   });
 
-  if (teamDetails?.members.some((m) => m.id === userId)) {
+  if (teamDetails?.members.some((m) => m.userId === userId)) {
     redirect(`/teams/${teamId}/collab`);
   }
 

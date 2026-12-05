@@ -33,8 +33,7 @@ export default async function HomePage() {
     currentUser = await prisma.profile.findUnique({ where: { id: userId } });
   }
 
-  const teamIds = userTeams.map((t) => t.id);
-  const initialProjects = await getProjects(teamIds);
+  const initialProjects = await getProjects();
 
   return (
     <section className="px-4 py-6 md:px-8">

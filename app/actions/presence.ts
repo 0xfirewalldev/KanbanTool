@@ -25,10 +25,12 @@ export async function getTeamPresence(
   const threshold = new Date(Date.now() - 10_000); // 10 seconds ago
 
   const team = await prisma.team.findFirst({
-    where: { id: teamId, members: { some: { id: userId } } },
+    where: { id: teamId, members: { some: { userId } } },
     include: {
       members: {
-        select: { id: true, lastActiveAt: true },
+        select: {
+          user: { select: { id: true, lastActiveAt: true } },
+        },
       },
     },
   });
@@ -37,8 +39,8 @@ export async function getTeamPresence(
 
   return Object.fromEntries(
     team.members.map((m) => [
-      m.id,
-      m.lastActiveAt !== null && m.lastActiveAt > threshold,
+      m.user.id,
+      m.user.lastActiveAt !== null && m.user.lastActiveAt > threshold,
     ])
   );
 }

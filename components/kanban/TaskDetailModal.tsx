@@ -353,7 +353,7 @@ export default function TaskDetailModal({
       />
       <div className="relative w-full max-w-3xl rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6 shadow-2xl z-10 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-150 pb-3 mb-4">
+        <div className="flex items-center justify-between border-b border-zinc-200 pb-3 mb-4">
           <span className="font-mono text-xs font-bold uppercase tracking-wider text-zinc-400">
             {task.id} • Task Inspector
           </span>
@@ -374,7 +374,7 @@ export default function TaskDetailModal({
             <div>
               <label
                 htmlFor="detail-title"
-                className="block text-xs font-bold text-zinc-450 uppercase tracking-wider mb-2"
+                className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2"
               >
                 Task Title
               </label>
@@ -448,7 +448,7 @@ export default function TaskDetailModal({
               <div>
                 <label
                   htmlFor="detail-priority"
-                  className="block text-xs font-bold text-zinc-450 uppercase tracking-wider mb-2"
+                  className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2"
                 >
                   Priority
                 </label>
@@ -510,7 +510,7 @@ export default function TaskDetailModal({
 
             {/* Labels */}
             <div>
-              <label className="block text-xs font-bold text-zinc-450 uppercase tracking-wider mb-2">
+              <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">
                 Labels
               </label>
               {labels.length > 0 && (
@@ -565,7 +565,7 @@ export default function TaskDetailModal({
 
             {/* Dependencies */}
             <div className="border-t border-zinc-100 pt-4 flex flex-col gap-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-450 flex items-center gap-1.5">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
                 <Link2 className="w-3.5 h-3.5 text-zinc-500" />
                 Blocked By ({selectedTask.dependencies?.length || 0})
               </h4>
@@ -581,7 +581,7 @@ export default function TaskDetailModal({
                         className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs ${
                           isDone
                             ? "bg-emerald-50 border-emerald-100 text-emerald-700"
-                            : "bg-red-50 border-red-100 text-red-750"
+                            : "bg-red-50 border-red-100 text-red-700"
                         }`}
                       >
                         <span className="font-mono font-bold text-[10px]">
@@ -596,7 +596,7 @@ export default function TaskDetailModal({
                         <button
                           type="button"
                           onClick={() => handleRemoveDependency(dep.id)}
-                          className="text-zinc-400 hover:text-zinc-650 transition-colors p-0.5 rounded cursor-pointer"
+                          className="text-zinc-400 hover:text-zinc-600 transition-colors p-0.5 rounded cursor-pointer"
                           title="Remove dependency"
                         >
                           <X className="w-3 h-3" />
@@ -651,11 +651,11 @@ export default function TaskDetailModal({
             </div>
 
             {/* Actions footer */}
-            <div className="flex items-center justify-between pt-6 border-t border-zinc-150 mt-6">
+            <div className="flex items-center justify-between pt-6 border-t border-zinc-200 mt-6">
               <button
                 type="button"
                 onClick={handleDelete}
-                className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-650 hover:bg-red-100 hover:text-red-700 transition-colors cursor-pointer"
+                className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-100 hover:text-red-700 transition-colors cursor-pointer"
               >
                 Delete Task
               </button>
@@ -682,7 +682,7 @@ export default function TaskDetailModal({
             {/* Comments */}
             <div className="flex flex-col flex-1">
               <h3 className="text-xs font-bold text-zinc-800 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                <MessageSquare className="w-3.5 h-3.5 text-zinc-450" />
+                <MessageSquare className="w-3.5 h-3.5 text-zinc-400" />
                 Comments ({comments.length})
               </h3>
 
@@ -743,7 +743,7 @@ export default function TaskDetailModal({
                               {timeStr}
                             </span>
                           </div>
-                          <p className="text-zinc-650 font-sans leading-relaxed break-words whitespace-pre-wrap">
+                          <p className="text-zinc-600 font-sans leading-relaxed break-words whitespace-pre-wrap">
                             {comment.text}
                           </p>
                         </div>
@@ -751,7 +751,7 @@ export default function TaskDetailModal({
                           <button
                             type="button"
                             onClick={() => handleCommentDelete(comment.id)}
-                            className="text-zinc-400 hover:text-red-650 transition-colors p-0.5 shrink-0 cursor-pointer"
+                            className="text-zinc-400 hover:text-red-600 transition-colors p-0.5 shrink-0 cursor-pointer"
                             title="Delete comment"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -770,7 +770,7 @@ export default function TaskDetailModal({
                   placeholder="Add a comment..."
                   value={newCommentText}
                   onChange={(e) => setNewCommentText(e.target.value)}
-                  className="flex-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-450 focus:border-zinc-950 focus:outline-hidden focus:ring-1 focus:ring-zinc-950 resize-none max-h-20"
+                  className="flex-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-hidden focus:ring-1 focus:ring-zinc-950 resize-none max-h-20"
                 />
                 <button
                   type="submit"
@@ -786,7 +786,7 @@ export default function TaskDetailModal({
             {/* Attachments */}
             <div className="border-t border-zinc-100 pt-5">
               <h3 className="text-xs font-bold text-zinc-800 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                <Paperclip className="w-3.5 h-3.5 text-zinc-450" />
+                <Paperclip className="w-3.5 h-3.5 text-zinc-400" />
                 Attachments ({attachments.length})
               </h3>
 
@@ -840,7 +840,7 @@ export default function TaskDetailModal({
                                 onClick={() =>
                                   handleAttachmentDelete(attachment.id)
                                 }
-                                className="p-1 rounded bg-zinc-50 hover:bg-red-50 text-zinc-450 hover:text-red-600 transition-colors cursor-pointer"
+                                className="p-1 rounded bg-zinc-50 hover:bg-red-50 text-zinc-400 hover:text-red-600 transition-colors cursor-pointer"
                                 title="Delete file"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />

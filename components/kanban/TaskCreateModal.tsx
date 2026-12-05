@@ -58,7 +58,7 @@ export default function TaskCreateModal({
         <h3 className="text-lg font-bold text-zinc-950 mb-1">Add New Task</h3>
         <p className="text-xs text-zinc-500 mb-4">
           Adding task to column:{" "}
-          <span className="font-semibold capitalize text-zinc-750">
+          <span className="font-semibold capitalize text-zinc-700">
             {column}
           </span>
         </p>
@@ -141,7 +141,7 @@ export default function TaskCreateModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-650 hover:bg-zinc-50 hover:text-zinc-900 transition-colors cursor-pointer"
+              className="rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 transition-colors cursor-pointer"
             >
               Cancel
             </button>

@@ -1,4 +1,5 @@
 import { prisma } from "../prisma";
+import { isUniqueViolation } from "../validation";
 import { setSessionCookie } from "./session";
 
 export type SignUpField = "name" | "email" | "password";
@@ -151,9 +152,10 @@ export async function createSignup(input: SignUpInput): Promise<SignUpState> {
   }
 
   // Two-step upsert: first try matching by Supabase user id.
-  // If that triggers a unique constraint on email (a stale profile row from a
-  // previous partial signup exists with the same email but different id),
-  // fall back to updating that row by email so both systems stay in sync.
+  // If that triggers a unique constraint on email (a profile row already exists
+  // with the same email but a different id), keep that existing row and its data
+  // rather than re-keying a primary key that other tables reference.
+  let profileId = authResult.userId;
   try {
     await prisma.profile.upsert({
       where: { id: authResult.userId },
@@ -169,25 +171,22 @@ export async function createSignup(input: SignUpInput): Promise<SignUpState> {
     });
   } catch (err: unknown) {
     // P2002 = Prisma unique constraint violation
-    const isUniqueViolation =
-      typeof err === "object" &&
-      err !== null &&
-      "code" in err &&
-      (err as { code: string }).code === "P2002";
+    if (!isUniqueViolation(err)) throw err;
 
-    if (!isUniqueViolation) throw err;
-
-    // Update the conflicting row to adopt the new Supabase auth id
-    await prisma.profile.update({
+    const existing = await prisma.profile.findUnique({
       where: { email: authResult.email },
-      data: {
-        id: authResult.userId,
-        name: authResult.name,
-      },
+      select: { id: true },
     });
+    if (!existing) throw err;
+
+    await prisma.profile.update({
+      where: { id: existing.id },
+      data: { name: authResult.name },
+    });
+    profileId = existing.id;
   }
 
-  await setSessionCookie(authResult.userId);
+  await setSessionCookie(profileId);
 
   return {
     status: "success",
