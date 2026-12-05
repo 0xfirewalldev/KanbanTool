@@ -11,9 +11,9 @@ Only the `main` branch is supported. Fixes are not backported.
 Please **do not open a public issue** for security problems.
 
 1. Preferred: use GitHub's private reporting at
-   <https://github.com/DevTechMike-Coder/KanbanTool/security/advisories/new>
+   <https://github.com/0xfirewalldev/KanbanTool/security/advisories/new>
    (enable *Settings → Code security → Private vulnerability reporting* on the repo if the link 404s).
-2. Alternative: contact me through <https://micahkesiena.vercel.app> and say you have a security report. Do not include exploit details until we have a private channel.
+2. Alternative: contact me through <https://irikefekesiena.vercel.app> and say you have a security report. Do not include exploit details until we have a private channel.
 
 Include, where possible: affected route/file, steps to reproduce, impact, and a suggested fix. A minimal proof of concept is enough; please avoid accessing, modifying, or deleting data that is not yours.
 
