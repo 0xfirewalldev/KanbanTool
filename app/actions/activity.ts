@@ -73,10 +73,28 @@ export async function getRecentActivity(
   limit = 30,
   projectId?: string,
 ): Promise<ActivityEntry[]> {
+  // This is a server action, so it is directly callable by any client. Scope the
+  // feed to the caller's own workspaces instead of trusting the arguments.
+  const userId = await getSessionUserId();
+  if (!userId) return [];
+
+  const accessibleProjects = await prisma.project.findMany({
+    where: { team: { members: { some: { userId } } } },
+    select: { id: true },
+  });
+  const accessibleIds = accessibleProjects.map((p) => p.id);
+  if (accessibleIds.length === 0) return [];
+
+  if (projectId && !accessibleIds.includes(projectId)) {
+    throw new Error("You do not have access to this project.");
+  }
+
   const rows = await prisma.activityLog.findMany({
-    where: projectId ? { projectId } : undefined,
+    where: {
+      projectId: projectId ? projectId : { in: accessibleIds },
+    },
     orderBy: { createdAt: "desc" },
-    take: limit,
+    take: Math.min(Math.max(limit, 1), 100),
   });
 
   return rows.map((row) => ({

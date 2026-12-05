@@ -262,33 +262,43 @@ export default function KanbanBoard({
     dueDate: Date | null;
   }) {
     if (!createColumn) return;
-    const newTask = await createTask(
-      selectedProjectId,
-      data.title,
-      createColumn,
-      data.priority,
-      data.dueDate,
-    );
-    setTasks((curr) => [
-      ...curr,
-      {
-        id: newTask.id,
-        title: newTask.title,
-        column: newTask.column as ColumnId,
-        comments: newTask.comments,
-        files: newTask.files,
-        priority: newTask.priority,
-        dueDate: newTask.dueDate,
-        labels: [],
-        assignee: null,
-      },
-    ]);
-    setCreateColumn(null);
-    toast({
-      title: "Task Created",
-      message: `"${newTask.title}" added.`,
-      type: "success",
-    });
+    try {
+      const newTask = await createTask(
+        selectedProjectId,
+        data.title,
+        createColumn,
+        data.priority,
+        data.dueDate,
+      );
+      setTasks((curr) => [
+        ...curr,
+        {
+          id: newTask.id,
+          title: newTask.title,
+          column: newTask.column as ColumnId,
+          comments: newTask.comments,
+          files: newTask.files,
+          priority: newTask.priority,
+          dueDate: newTask.dueDate,
+          labels: [],
+          assignee: null,
+        },
+      ]);
+      setCreateColumn(null);
+      toast({
+        title: "Task Created",
+        message: `"${newTask.title}" added.`,
+        type: "success",
+      });
+    } catch (err) {
+      // Surface the server error instead of an unhandled rejection.
+      toast({
+        title: "Could Not Create Task",
+        message:
+          err instanceof Error ? err.message : "Please try again in a moment.",
+        type: "error",
+      });
+    }
   }
 
   function handleTaskUpdated(updated: Task) {
@@ -308,21 +318,30 @@ export default function KanbanBoard({
     goal: string;
     teamId: string;
   }) {
-    const created = await createProject(
-      data.name,
-      data.summary,
-      data.goal,
-      data.teamId || undefined,
-    );
-    setProjectsList((prev) => [...prev, created]);
-    setSelectedProjectId(created.id);
-    setIsProjectModalOpen(false);
-    toast({
-      title: "Project Created",
-      message: `"${created.name}" is ready.`,
-      type: "success",
-    });
-    router.refresh();
+    try {
+      const created = await createProject(
+        data.name,
+        data.summary,
+        data.goal,
+        data.teamId || undefined,
+      );
+      setProjectsList((prev) => [...prev, created]);
+      setSelectedProjectId(created.id);
+      setIsProjectModalOpen(false);
+      toast({
+        title: "Project Created",
+        message: `"${created.name}" is ready.`,
+        type: "success",
+      });
+      router.refresh();
+    } catch (err) {
+      toast({
+        title: "Could Not Create Project",
+        message:
+          err instanceof Error ? err.message : "Please try again in a moment.",
+        type: "error",
+      });
+    }
   }
 
   async function handleDeleteProject() {
@@ -354,7 +373,7 @@ export default function KanbanBoard({
   return (
     <section aria-label="Project kanban board" className="w-full">
       {/* ── Header bar ────────────────────────────────────────────────────── */}
-      <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-b border-zinc-150 pb-4">
+      <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-b border-zinc-200 pb-4">
         <div className="flex flex-col gap-1.5">
           <h2 className="text-lg font-semibold tracking-tight text-zinc-950">
             Project Board & Canvas
@@ -402,12 +421,11 @@ export default function KanbanBoard({
             <div className="flex items-center gap-2 border-l border-zinc-200 pl-1 lg:border-l lg:pl-3">
               {projectsList.length > 0 ? (
                 <>
-                  <label
-                    htmlFor="project-select"
-                    className="text-xs font-semibold text-zinc-500 whitespace-nowrap"
-                  >
+                  {/* The Radix trigger is a button with its own aria-label, so a
+                      <label htmlFor> would point at no form control. */}
+                  <span className="text-xs font-semibold text-zinc-500 whitespace-nowrap">
                     Active Project:
-                  </label>
+                  </span>
                   <Select
                     value={selectedProjectId}
                     onValueChange={setSelectedProjectId}
@@ -433,7 +451,7 @@ export default function KanbanBoard({
                         setIsProjectModalOpen(true);
                       }
                     }}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-650 hover:text-zinc-950 hover:bg-zinc-50 transition-colors shadow-2xs cursor-pointer"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 hover:text-zinc-950 hover:bg-zinc-50 transition-colors shadow-2xs cursor-pointer"
                     title="Add new project"
                   >
                     <Plus className="h-4 w-4" />
@@ -447,7 +465,7 @@ export default function KanbanBoard({
                         handleDeleteProject();
                       }
                     }}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-650 hover:text-red-650 hover:bg-red-50 transition-colors shadow-2xs cursor-pointer"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 hover:text-red-600 hover:bg-red-50 transition-colors shadow-2xs cursor-pointer"
                     title="Delete active project"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -467,7 +485,7 @@ export default function KanbanBoard({
                         setIsProjectModalOpen(true);
                       }
                     }}
-                    className="flex h-8 items-center gap-1 px-3 rounded-lg border border-zinc-200 bg-white text-xs font-semibold text-zinc-650 hover:text-zinc-950 hover:bg-zinc-50 transition-colors shadow-2xs cursor-pointer"
+                    className="flex h-8 items-center gap-1 px-3 rounded-lg border border-zinc-200 bg-white text-xs font-semibold text-zinc-600 hover:text-zinc-950 hover:bg-zinc-50 transition-colors shadow-2xs cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Create Project

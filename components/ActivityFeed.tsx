@@ -75,7 +75,7 @@ export default async function ActivityFeed({
           <div className="flex flex-col items-center justify-center gap-2 py-12 px-4 text-center">
             <GitCommitHorizontal className="h-7 w-7 text-zinc-200" />
             <p className="text-xs text-zinc-400">No activity yet.</p>
-            <p className="text-[11px] text-zinc-350">
+            <p className="text-[11px] text-zinc-300">
               Actions like creating tasks and moving cards will appear here.
             </p>
           </div>

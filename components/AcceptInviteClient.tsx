@@ -57,7 +57,7 @@ export default function AcceptInviteClient({
         Join Workspace
       </h2>
       <p className="mt-2 text-sm text-zinc-500 max-w-sm">
-        <span className="font-semibold text-zinc-850">{creatorName}</span> has invited you to collaborate in the workspace <span className="font-semibold text-zinc-850">&quot;{teamName}&quot;</span>.
+        <span className="font-semibold text-zinc-800">{creatorName}</span> has invited you to collaborate in the workspace <span className="font-semibold text-zinc-800">&quot;{teamName}&quot;</span>.
       </p>
       <Button
         onClick={handleAccept}

@@ -18,12 +18,13 @@ import { getSessionUserIdFromCookies } from "@/lib/auth/session";
 const PROTECTED_PREFIXES = ["/home", "/settings", "/teams", "/invite"];
 
 /** Auth pages — redirect away if the user is already signed in. */
-const AUTH_PREFIXES = [
-  "/signIn",
-  "/signUp",
-  "/forgot-password",
-  "/reset-password",
-];
+const AUTH_PREFIXES = ["/signIn", "/signUp"];
+
+/**
+ * Password recovery pages must stay reachable even with a live session,
+ * otherwise a signed-in user can never reset their password.
+ */
+const RECOVERY_PREFIXES = ["/forgot-password", "/reset-password"];
 
 function isProtected(pathname: string): boolean {
   return PROTECTED_PREFIXES.some(
@@ -33,6 +34,12 @@ function isProtected(pathname: string): boolean {
 
 function isAuthPage(pathname: string): boolean {
   return AUTH_PREFIXES.some(
+    (p) => pathname === p || pathname.startsWith(p + "/"),
+  );
+}
+
+function isRecoveryPage(pathname: string): boolean {
+  return RECOVERY_PREFIXES.some(
     (p) => pathname === p || pathname.startsWith(p + "/"),
   );
 }
@@ -52,6 +59,10 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(signInUrl);
     }
     // Valid session — let the request through
+    return NextResponse.next();
+  }
+
+  if (isRecoveryPage(pathname)) {
     return NextResponse.next();
   }
 

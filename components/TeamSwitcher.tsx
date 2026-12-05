@@ -47,7 +47,7 @@ export default function TeamSwitcher({ currentTeamId, teams }: TeamSwitcherProps
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         disabled={isPending}
-        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-zinc-200 bg-white hover:bg-zinc-55 text-zinc-800 transition-colors shadow-xs cursor-pointer focus:outline-hidden disabled:cursor-wait disabled:opacity-70"
+        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-800 transition-colors shadow-xs cursor-pointer focus:outline-hidden disabled:cursor-wait disabled:opacity-70"
       >
         {isPending ? (
           <Loader2 className="w-3.5 h-3.5 text-zinc-400 animate-spin" />

@@ -63,6 +63,7 @@ export default async function TeamMembersPage({ params }: PageProps) {
       teamName={team.name}
       members={membersWithTaskCount}
       currentUserId={userId}
+      currentUserRole={currentUser.role}
       creatorId={team.creatorId || undefined}
     />
   );

@@ -2,6 +2,8 @@
 
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/auth/session";
+import { normalizeText } from "@/lib/validation";
+import { isTeamAdmin, toMemberProfiles } from "@/lib/roles";
 import { revalidatePath } from "next/cache";
 
 async function verifyTeamAccess(teamId: string): Promise<string> {
@@ -11,7 +13,7 @@ async function verifyTeamAccess(teamId: string): Promise<string> {
   }
 
   const isMember = await prisma.team.findFirst({
-    where: { id: teamId, members: { some: { id: userId } } },
+    where: { id: teamId, members: { some: { userId } } },
     select: { id: true },
   });
   if (!isMember) {
@@ -20,9 +22,13 @@ async function verifyTeamAccess(teamId: string): Promise<string> {
   return userId;
 }
 
-export async function getMessages(teamId: string) {
+export async function getMessages(teamId: string, limit = 100) {
   await verifyTeamAccess(teamId);
-  return prisma.message.findMany({
+
+  // Return only the newest page of messages, oldest-first. Without a limit a
+  // long-lived chat would grow unbounded on every read and poll.
+  const capped = Math.min(Math.max(limit, 1), 200);
+  const rows = await prisma.message.findMany({
     where: {
       teamId,
     },
@@ -37,17 +43,24 @@ export async function getMessages(teamId: string) {
       },
     },
     orderBy: {
-      createdAt: "asc",
+      createdAt: "desc",
     },
+    take: capped,
   });
+  return rows.reverse();
 }
 
 export async function sendMessage(teamId: string, text: string) {
   const userId = await verifyTeamAccess(teamId);
 
+  const safeText = normalizeText(text, 4000);
+  if (!safeText) {
+    throw new Error("Message cannot be empty.");
+  }
+
   const message = await prisma.message.create({
     data: {
-      text,
+      text: safeText,
       teamId,
       senderId: userId,
     },
@@ -71,19 +84,19 @@ export async function getUserTeams() {
   const userId = await getSessionUserId();
   if (!userId) return [];
 
-  return prisma.team.findMany({
+  const teams = await prisma.team.findMany({
     where: {
       members: {
-        some: { id: userId },
+        some: { userId },
       },
     },
     include: {
       members: {
         select: {
-          id: true,
-          name: true,
-          email: true,
-          avatarUrl: true,
+          role: true,
+          user: {
+            select: { id: true, name: true, email: true, avatarUrl: true },
+          },
         },
       },
     },
@@ -91,29 +104,48 @@ export async function getUserTeams() {
       createdAt: "asc",
     },
   });
+
+  return teams.map((team) => ({
+    ...team,
+    members: toMemberProfiles(team.members),
+  }));
 }
 
 export async function getTeamDetails(teamId: string) {
   await verifyTeamAccess(teamId);
-  return prisma.team.findUnique({
+
+  const team = await prisma.team.findUnique({
     where: { id: teamId },
     include: {
       members: {
         select: {
-          id: true,
-          name: true,
-          email: true,
-          avatarUrl: true,
+          role: true,
+          user: {
+            select: { id: true, name: true, email: true, avatarUrl: true },
+          },
         },
+        orderBy: { user: { name: "asc" } },
       },
     },
   });
+
+  if (!team) return null;
+
+  return {
+    ...team,
+    members: toMemberProfiles(team.members),
+  };
 }
 
 export async function createTeam(name: string) {
   const userId = await getSessionUserId();
   if (!userId) {
     throw new Error("You must be logged in to create a workspace.");
+  }
+
+  const safeName = normalizeText(name, 100);
+  if (!safeName) {
+    throw new Error("Workspace name is required.");
   }
 
   // Guard: ensure a Profile row exists for this session user.
@@ -179,10 +211,10 @@ export async function createTeam(name: string) {
   // later via the shareable invite link generated for this workspace.
   const team = await prisma.team.create({
     data: {
-      name,
+      name: safeName,
       creatorId: userId,
       members: {
-        connect: [{ id: userId }],
+        create: [{ userId, role: "owner" }],
       },
     },
   });
@@ -190,7 +222,7 @@ export async function createTeam(name: string) {
   // Create initial system welcome message
   await prisma.message.create({
     data: {
-      text: `Workspace "${name}" has been created! Real-time sync channel is now online.`,
+      text: `Workspace "${safeName}" has been created! Real-time sync channel is now online.`,
       teamId: team.id,
       senderId: userId,
     },
@@ -215,10 +247,11 @@ export async function getTeamInviteInfo(teamId: string) {
 
   if (!team) return null;
 
+  // Never expose the creator's email address to unauthenticated visitors.
   return {
     id: team.id,
     name: team.name,
-    creatorName: team.creator?.name || team.creator?.email || "A developer",
+    creatorName: team.creator?.name || "A Vertex user",
   };
 }
 
@@ -232,7 +265,7 @@ export async function joinTeamViaInvite(teamId: string) {
     where: { id: teamId },
     include: {
       members: {
-        select: { id: true },
+        select: { userId: true },
       },
     },
   });
@@ -243,7 +276,7 @@ export async function joinTeamViaInvite(teamId: string) {
     );
   }
 
-  if (team.members.some((m) => m.id === userId)) {
+  if (team.members.some((m) => m.userId === userId)) {
     return { success: true };
   }
 
@@ -253,13 +286,11 @@ export async function joinTeamViaInvite(teamId: string) {
   });
 
   await prisma.$transaction([
-    prisma.team.update({
-      where: { id: teamId },
-      data: {
-        members: {
-          connect: { id: userId },
-        },
-      },
+    // Idempotent: a duplicate join must not create a second membership.
+    prisma.teamMember.upsert({
+      where: { teamId_userId: { teamId, userId } },
+      create: { teamId, userId, role: "member" },
+      update: {},
     }),
     prisma.message.create({
       data: {
@@ -298,12 +329,30 @@ export async function removeTeamMember(teamId: string, memberId: string) {
     );
   }
 
-  // A member can leave, or the creator can kick
-  const isLeavingSelf = userId === memberId;
-  const isCreatorKicking = userId === team.creatorId;
+  const target = await prisma.teamMember.findUnique({
+    where: { teamId_userId: { teamId, userId: memberId } },
+    select: { role: true },
+  });
+  if (!target) {
+    throw new Error("This person is not a member of the workspace.");
+  }
 
-  if (!isLeavingSelf && !isCreatorKicking) {
+  const actorMembership = await prisma.teamMember.findUnique({
+    where: { teamId_userId: { teamId, userId } },
+    select: { role: true },
+  });
+  const actorRole =
+    userId === team.creatorId ? "owner" : (actorMembership?.role ?? "member");
+
+  const isLeavingSelf = userId === memberId;
+  const canModerate = isTeamAdmin(actorRole);
+
+  // A member can leave; owners and admins can remove others.
+  if (!isLeavingSelf && !canModerate) {
     throw new Error("You do not have permission to remove this member.");
+  }
+  if (canModerate && !isLeavingSelf && target.role === "admin") {
+    throw new Error("Admins cannot remove other admins.");
   }
 
   // Get profile details of the user being removed to write the message
@@ -315,19 +364,16 @@ export async function removeTeamMember(teamId: string, memberId: string) {
   const memberName = profile?.name || profile?.email || "A member";
 
   await prisma.$transaction([
-    prisma.team.update({
-      where: { id: teamId },
-      data: {
-        members: {
-          disconnect: { id: memberId },
-        },
-      },
+    prisma.teamMember.delete({
+      where: { teamId_userId: { teamId, userId: memberId } },
     }),
     prisma.message.create({
       data: {
         text: isLeavingSelf
           ? `${memberName} left the workspace.`
-          : `${memberName} was removed from the workspace by the owner.`,
+          : `${memberName} was removed from the workspace by ${
+              actorRole === "owner" ? "the owner" : "an admin"
+            }.`,
         teamId,
         senderId: userId,
       },

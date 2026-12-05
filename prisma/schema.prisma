@@ -25,7 +25,7 @@ model Profile {
   tasks               Task[]           @relation("TaskAssignee")
   createdTasks        Task[]           @relation("TaskCreator")
   messages            Message[]
-  teams               Team[]           @relation("TeamMembers")
+  teamMemberships     TeamMember[]
   createdTeams        Team[]           @relation("TeamCreator")
   comments            Comment[]
   attachments         Attachment[]
@@ -72,6 +72,7 @@ model Task {
 
   @@index([projectId])
   @@index([assigneeId])
+  @@index([createdAt])
 }
 
 model Team {
@@ -81,10 +82,27 @@ model Team {
   updatedAt   DateTime         @updatedAt
   creatorId   String?
   creator     Profile?         @relation("TeamCreator", fields: [creatorId], references: [id], onDelete: Cascade)
-  members     Profile[]        @relation("TeamMembers")
+  members     TeamMember[]
   messages    Message[]
   projects    Project[]
   invitations TeamInvitation[]
+}
+
+// Explicit membership join table so each membership carries a role.
+// owner  — workspace creator (also stored on Team.creatorId)
+// admin  — can remove members and manage the workspace
+// member — full access to projects, tasks and chat, but no moderation
+model TeamMember {
+  id        String   @id @default(uuid())
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId    String
+  user      Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      String   @default("member")
+  createdAt DateTime @default(now())
+
+  @@unique([teamId, userId])
+  @@index([userId])
 }
 
 model TeamInvitation {
@@ -108,6 +126,8 @@ model Message {
   teamId    String
   team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+
+  @@index([teamId, createdAt])
 }
 
 model Comment {
@@ -164,4 +184,15 @@ model ActivityLog {
 
   @@index([projectId])
   @@index([createdAt])
+}
+
+// Fixed-window rate limiting fallback when Redis is not configured.
+// Created by migration, not by runtime DDL. Expired windows reset in the
+// atomic upsert, so no prune scan is required for correctness.
+model RateLimit {
+  key      String   @id
+  points   Int
+  expireAt DateTime
+
+  @@index([expireAt])
 }

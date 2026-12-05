@@ -1,4 +1,5 @@
 import { prisma } from "../prisma";
+import { isUniqueViolation } from "../validation";
 import { setSessionCookie } from "./session";
 
 export type SignInField = "email" | "password";
@@ -147,8 +148,11 @@ export async function createSignin(input: SignInInput): Promise<SignInState> {
     };
   }
 
-  // Database verification: Verify profile exists in Prisma database.
-  // We upsert the profile here to ensure it exists.
+  // Database verification: ensure a Profile row exists for this account.
+  // If the email is already attached to another profile id, keep that existing
+  // row (and everything attached to it) instead of re-keying a referenced
+  // primary key, which would violate every foreign key to Profile.
+  let profileId = authResult.userId;
   try {
     await prisma.profile.upsert({
       where: { id: authResult.userId },
@@ -164,25 +168,22 @@ export async function createSignin(input: SignInInput): Promise<SignInState> {
     });
   } catch (err: unknown) {
     // P2002 = unique constraint violation
-    const isUniqueViolation =
-      typeof err === "object" &&
-      err !== null &&
-      "code" in err &&
-      (err as { code: string }).code === "P2002";
+    if (!isUniqueViolation(err)) throw err;
 
-    if (!isUniqueViolation) throw err;
-
-    // A stale profile exists with this email but a different id — re-sync it
-    await prisma.profile.update({
+    const existing = await prisma.profile.findUnique({
       where: { email: authResult.email },
-      data: {
-        id: authResult.userId,
-        name: authResult.name,
-      },
+      select: { id: true },
     });
+    if (!existing) throw err;
+
+    await prisma.profile.update({
+      where: { id: existing.id },
+      data: { name: authResult.name },
+    });
+    profileId = existing.id;
   }
 
-  await setSessionCookie(authResult.userId);
+  await setSessionCookie(profileId);
 
   return {
     status: "success",

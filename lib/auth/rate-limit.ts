@@ -24,112 +24,109 @@ function getRedisClient(): Redis | null {
   }
 }
 
-let isTableInitialized = false;
+export type RateLimitResult = {
+  success: boolean;
+  limit: number;
+  remaining: number;
+};
 
-async function ensureRateLimitTable() {
-  if (isTableInitialized) return;
-  try {
-    await prisma.$executeRawUnsafe(`
-      CREATE TABLE IF NOT EXISTS "RateLimit" (
-        "key" TEXT PRIMARY KEY,
-        "points" INTEGER NOT NULL,
-        "expireAt" TIMESTAMP WITH TIME ZONE NOT NULL
-      );
-    `);
-    isTableInitialized = true;
-  } catch (err) {
-    console.error("Failed to initialize RateLimit table:", err);
-  }
-}
-
+/**
+ * Fixed-window rate limiter.
+ *
+ * 1. Redis (atomic MULTI: INCR + EXPIRE NX)      — preferred
+ * 2. PostgreSQL (single atomic upsert)           — fallback if no Redis
+ * 3. In-memory Map                              — last resort, per instance
+ *
+ * The `RateLimit` table is created by a Prisma migration (not at runtime), so
+ * this no longer issues DDL and no longer performs a full-table scan on every
+ * request.
+ */
 export async function rateLimit(
   key: string,
   limit: number,
   windowMs: number,
-): Promise<{ success: boolean; limit: number; remaining: number }> {
-  // 1. Try standard Redis first if REDIS_URL is configured
+): Promise<RateLimitResult> {
+  const windowSeconds = Math.max(1, Math.ceil(windowMs / 1000));
+
+  // 1. Redis first if REDIS_URL is configured
   const redis = getRedisClient();
   if (redis) {
     try {
-      const pipeline = redis.multi();
-      pipeline.incr(key);
-      pipeline.pttl(key);
-      const results = await pipeline.exec();
+      // Atomic: INCR returns the new count, EXPIRE NX sets the window only on
+      // the first hit, so two concurrent first requests cannot race the TTL.
+      const results = await redis
+        .multi()
+        .incr(key)
+        .expire(key, windowSeconds, "NX")
+        .exec();
 
-      if (results && results.length === 2) {
-        const countErr = results[0][0];
-        const count = results[0][1] as number;
-        const ttlErr = results[1][0];
-        let ttl = results[1][1] as number;
+      const incrError = results?.[0]?.[0];
+      const count = Number(results?.[0]?.[1] ?? 0);
+      if (incrError) throw incrError;
 
-        if (countErr || ttlErr) {
-          throw new Error(String(countErr || ttlErr));
-        }
-
-        if (count === 1 || ttl < 0) {
-          await redis.expire(key, Math.ceil(windowMs / 1000));
-          ttl = windowMs;
-        }
-
-        const remaining = Math.max(0, limit - count);
+      if (count > 0) {
         return {
           success: count <= limit,
           limit,
-          remaining,
+          remaining: Math.max(0, limit - count),
         };
       }
     } catch (err) {
-      console.error("[rate-limit] Redis rate limiting failed, falling back to DB:", err);
+      console.error(
+        "[rate-limit] Redis rate limiting failed, falling back to DB:",
+        err,
+      );
     }
   }
 
-  // 2. Fallback to PostgreSQL rate limiting (atomic upsert + returning)
-  await ensureRateLimitTable();
-
+  // 2. Fallback to PostgreSQL rate limiting (atomic upsert + returning).
+  // An expired window resets to 1 in the same statement, so no prune scan is
+  // needed to keep counting windows correct.
   const now = new Date();
+  const expireAt = new Date(now.getTime() + windowMs);
+
   try {
-    // Prune expired records
-    await prisma.$executeRawUnsafe(
-      `DELETE FROM "RateLimit" WHERE "expireAt" < $1`,
+    const result = await prisma.$queryRawUnsafe<Array<{ points: number }>>(
+      `INSERT INTO "RateLimit" ("key", "points", "expireAt")
+       VALUES ($1, 1, $2)
+       ON CONFLICT ("key") DO UPDATE SET
+         "points" = CASE
+           WHEN "RateLimit"."expireAt" <= $3 THEN 1
+           ELSE "RateLimit"."points" + 1
+         END,
+         "expireAt" = CASE
+           WHEN "RateLimit"."expireAt" <= $3 THEN $2
+           ELSE "RateLimit"."expireAt"
+         END
+       RETURNING "points"`,
+      key,
+      expireAt,
       now,
     );
 
-    const expireAt = new Date(now.getTime() + windowMs);
-
-    // Atomic insert or increment, returning the current points count
-    const result = await prisma.$queryRawUnsafe<Array<{ points: number }>>(
-      `INSERT INTO "RateLimit" ("key", "points", "expireAt")
-       VALUES ($1, $2, $3)
-       ON CONFLICT ("key") DO UPDATE
-       SET "points" = "RateLimit"."points" + 1
-       RETURNING "points"`,
-      key,
-      1,
-      expireAt,
-    );
-
     const points = result[0]?.points ?? 1;
-    const remaining = Math.max(0, limit - points);
-
     return {
       success: points <= limit,
       limit,
-      remaining,
+      remaining: Math.max(0, limit - points),
     };
   } catch (err) {
-    console.error("PostgreSQL rate limiting failed, falling back to in-memory:", err);
+    console.error(
+      "[rate-limit] PostgreSQL rate limiting failed, falling back to in-memory:",
+      err,
+    );
     return inMemoryRateLimit(key, limit, windowMs);
   }
 }
 
-// 3. Fallback to in-memory cache
+// 3. Fallback to in-memory cache (per instance)
 const memoryCache = new Map<string, { points: number; expireAt: number }>();
 
 function inMemoryRateLimit(
   key: string,
   limit: number,
   windowMs: number,
-): { success: boolean; limit: number; remaining: number } {
+): RateLimitResult {
   const now = Date.now();
 
   // Clean expired items
@@ -142,18 +139,17 @@ function inMemoryRateLimit(
   const cached = memoryCache.get(key);
   if (cached) {
     cached.points += 1;
-    const remaining = Math.max(0, limit - cached.points);
     return {
       success: cached.points <= limit,
       limit,
-      remaining,
-    };
-  } else {
-    memoryCache.set(key, { points: 1, expireAt: now + windowMs });
-    return {
-      success: true,
-      limit,
-      remaining: limit - 1,
+      remaining: Math.max(0, limit - cached.points),
     };
   }
+
+  memoryCache.set(key, { points: 1, expireAt: now + windowMs });
+  return {
+    success: true,
+    limit,
+    remaining: limit - 1,
+  };
 }

@@ -516,7 +516,7 @@ export default function Sidebar({
               <TooltipTrigger asChild>
                 <Link
                   href="/signIn"
-                  className={`flex items-center justify-center rounded-lg border border-zinc-200 bg-white text-xs font-semibold text-zinc-650 hover:text-zinc-950 hover:bg-zinc-50 transition-all ${
+                  className={`flex items-center justify-center rounded-lg border border-zinc-200 bg-white text-xs font-semibold text-zinc-600 hover:text-zinc-950 hover:bg-zinc-50 transition-all ${
                     isCollapsed ? "h-8 w-8 p-0" : "w-full px-4 py-2.5"
                   }`}
                 >
@@ -612,7 +612,7 @@ export default function Sidebar({
                           setIsProjectModalOpen(true);
                         }
                       }}
-                      className="rounded-md p-1 text-zinc-450 hover:bg-zinc-100 hover:text-zinc-800 transition-colors cursor-pointer"
+                      className="rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800 transition-colors cursor-pointer"
                       aria-label="Add project"
                     >
                       <Plus className="h-4 w-4" />
@@ -693,7 +693,7 @@ export default function Sidebar({
                 <Link
                   href="/signIn"
                   onClick={() => setIsMobileOpen(false)}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold text-zinc-650 hover:text-zinc-950 hover:bg-zinc-50 transition-all"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold text-zinc-600 hover:text-zinc-950 hover:bg-zinc-50 transition-all"
                 >
                   Sign In
                 </Link>
@@ -750,7 +750,7 @@ export default function Sidebar({
                   placeholder="e.g. Vertex Mobile App"
                   value={newProjectName}
                   onChange={(e) => setNewProjectName(e.target.value)}
-                  className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-450 focus:border-zinc-905 focus:ring-1 focus:ring-zinc-950 focus:outline-hidden transition-all"
+                  className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-950 focus:outline-hidden transition-all"
                 />
               </div>
 
@@ -767,7 +767,7 @@ export default function Sidebar({
                   placeholder="Describe the scope, targets, or planning context..."
                   value={newProjectSummary}
                   onChange={(e) => setNewProjectSummary(e.target.value)}
-                  className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-450 focus:border-zinc-905 focus:ring-1 focus:ring-zinc-950 focus:outline-hidden transition-all resize-none"
+                  className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-950 focus:outline-hidden transition-all resize-none"
                 />
               </div>
 
@@ -784,7 +784,7 @@ export default function Sidebar({
                   placeholder="e.g. Build a secure, deployment-ready workspace app"
                   value={newProjectGoal}
                   onChange={(e) => setNewProjectGoal(e.target.value)}
-                  className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-450 focus:border-zinc-905 focus:ring-1 focus:ring-zinc-950 focus:outline-hidden transition-all"
+                  className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-950 focus:outline-hidden transition-all"
                 />
               </div>
 

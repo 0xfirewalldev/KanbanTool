@@ -59,8 +59,9 @@ export async function GET(request: NextRequest) {
     return res;
   }
 
+  let profileId: string;
   try {
-    await upsertOAuthProfile(result.user);
+    profileId = await upsertOAuthProfile(result.user);
   } catch (err) {
     console.error("[oauth callback] profile upsert failed:", err);
     const url = new URL("/signIn", appUrl);
@@ -70,7 +71,9 @@ export async function GET(request: NextRequest) {
     return res;
   }
 
-  await setSessionCookie(result.user.id);
+  // Sign the cookie with the *profile* that owns the data, which may be an
+  // existing row when the email already existed under a different auth id.
+  await setSessionCookie(profileId);
 
   // Guard against open redirect
   const safeRedirect =

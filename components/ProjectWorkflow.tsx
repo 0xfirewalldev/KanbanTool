@@ -387,7 +387,7 @@ export function ProjectWorkflow({
             <PackageCheck className="h-4 w-4 text-zinc-500" />
             <span>End Product</span>
           </div>
-          <p className="mt-2 text-sm leading-6 text-zinc-650 font-sans">
+          <p className="mt-2 text-sm leading-6 text-zinc-600 font-sans">
             {project.productGoal}
           </p>
         </div>
@@ -484,13 +484,13 @@ export function ProjectWorkflow({
                         <Flag className="h-3.5 w-3.5 text-zinc-500" />
                         <span>Output</span>
                       </div>
-                      <p className="mt-2 text-xs leading-5 text-zinc-650 min-h-10">
+                      <p className="mt-2 text-xs leading-5 text-zinc-600 min-h-10">
                         {node.output}
                       </p>
                     </div>
                     {node.blocker && (
-                      <div className="mt-3 rounded-md border border-amber-250 bg-amber-50 p-3">
-                        <p className="text-xs font-semibold text-amber-850">
+                      <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
+                        <p className="text-xs font-semibold text-amber-800">
                           Blocker
                         </p>
                         <p className="mt-1 text-xs leading-5 text-amber-700 font-sans">
@@ -528,7 +528,7 @@ export function ProjectWorkflow({
                     </div>
                   </article>
                   {index < project.nodes.length - 1 && (
-                    <div className="flex items-center text-zinc-350 px-1">
+                    <div className="flex items-center text-zinc-300 px-1">
                       <ArrowRight className="h-5 w-5" />
                     </div>
                   )}
@@ -541,7 +541,7 @@ export function ProjectWorkflow({
               <button
                 type="button"
                 onClick={() => openModal("create")}
-                className="flex w-72 flex-col items-center justify-center rounded-xl border-2 border-dashed border-zinc-200 bg-zinc-50/50 hover:bg-zinc-50 hover:border-zinc-350 text-zinc-500 hover:text-zinc-955 transition-all cursor-pointer gap-2 py-8 min-h-[300px]"
+                className="flex w-72 flex-col items-center justify-center rounded-xl border-2 border-dashed border-zinc-200 bg-zinc-50/50 hover:bg-zinc-50 hover:border-zinc-300 text-zinc-500 hover:text-zinc-950 transition-all cursor-pointer gap-2 py-8 min-h-[300px]"
               >
                 <Plus className="h-6 w-6 text-zinc-400" />
                 <span className="text-xs font-semibold">Add Custom Stage</span>
@@ -719,7 +719,7 @@ export function ProjectWorkflow({
                   placeholder="What must be delivered to clear this stage..."
                   value={nodeOutput}
                   onChange={(e) => setNodeOutput(e.target.value)}
-                  className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-955 focus:outline-hidden resize-none"
+                  className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-hidden resize-none"
                 />
               </div>
 

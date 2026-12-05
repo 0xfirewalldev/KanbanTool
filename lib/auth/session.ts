@@ -1,17 +1,26 @@
 /**
  * Session helpers
  *
- * The cookie value is a signed token: `<userId>.<base64url(HMAC-SHA256)>`
- * This prevents an attacker from forging a session by guessing or
- * enumerating user IDs, which a plain-userId cookie allows.
+ * The cookie value is a signed token:
+ *   `<userId>.<expiryEpochMs>.<base64url(HMAC-SHA256(userId.expiry))>`
+ *
+ * The signature covers both the user id and the expiry, so a token cannot be
+ * forged and cannot be replayed past its expiry. Verification compares in
+ * constant time.
  *
  * Requires SESSION_SECRET in env (≥32 random chars).
- * Falls back to a dev-only secret so local dev still works, but
- * startup logs a warning so it's never silently insecure in prod.
+ * Falls back to a dev-only secret so local dev still works, but startup logs a
+ * warning so it's never silently insecure in prod.
+ *
+ * Known limitation: there is still no server-side session record, so an
+ * issued-but-valid token cannot be revoked early (logout elsewhere, password
+ * change) without rotating SESSION_SECRET. Adding a token-version column is the
+ * follow-up for that.
  */
 
 const COOKIE_NAME = "user_session";
 const SEPARATOR = ".";
+const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 1 week
 
 // ── Crypto helpers ─────────────────────────────────────────────────────────────
 
@@ -63,17 +72,31 @@ async function hmac(data: string, secret: string): Promise<string> {
 }
 
 async function signToken(userId: string): Promise<string> {
-  const sig = await hmac(userId, getSecret());
-  return `${userId}${SEPARATOR}${sig}`;
+  const expiry = Date.now() + SESSION_TTL_MS;
+  const payload = `${userId}${SEPARATOR}${expiry}`;
+  const sig = await hmac(payload, getSecret());
+  return `${payload}${SEPARATOR}${sig}`;
 }
 
 async function verifyToken(token: string): Promise<string | null> {
-  const idx = token.lastIndexOf(SEPARATOR);
-  if (idx === -1) return null;
-  const userId = token.slice(0, idx);
-  const givenSig = token.slice(idx + 1);
+  const sigIdx = token.lastIndexOf(SEPARATOR);
+  if (sigIdx === -1) return null;
+
+  const payload = token.slice(0, sigIdx);
+  const givenSig = token.slice(sigIdx + 1);
+  if (!givenSig) return null;
+
+  const expiryIdx = payload.lastIndexOf(SEPARATOR);
+  if (expiryIdx === -1) return null;
+
+  const userId = payload.slice(0, expiryIdx);
+  const expiry = Number(payload.slice(expiryIdx + 1));
   if (!userId) return null;
-  const expectedSig = await hmac(userId, getSecret());
+
+  // Enforce server-side expiry so a captured cookie cannot outlive its window.
+  if (!Number.isFinite(expiry) || expiry <= Date.now()) return null;
+
+  const expectedSig = await hmac(payload, getSecret());
   // Constant-time comparison to prevent timing attacks
   if (givenSig.length !== expectedSig.length) return null;
   let diff = 0;
@@ -94,7 +117,7 @@ export async function setSessionCookie(userId: string) {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 7, // 1 week
+      maxAge: SESSION_TTL_MS / 1000,
       path: "/",
     });
   } catch {

@@ -4,6 +4,7 @@
  */
 
 import { prisma } from "@/lib/prisma";
+import { isUniqueViolation } from "@/lib/validation";
 
 // ── PKCE helpers ──────────────────────────────────────────────────────────────
 
@@ -136,7 +137,16 @@ export async function exchangeCodeForUser({
 
 // ── Prisma profile sync ───────────────────────────────────────────────────────
 
-export async function upsertOAuthProfile(user: OAuthUser): Promise<void> {
+/**
+ * Ensures a Profile row exists for the authenticated OAuth user and returns the
+ * profile id that should own the session cookie.
+ *
+ * If the email already exists under a different profile id, that existing row is
+ * kept (with all of its attached team/project/task data) and only its name and
+ * avatar are refreshed. Re-keying a primary key would violate every foreign key
+ * that references it.
+ */
+export async function upsertOAuthProfile(user: OAuthUser): Promise<string> {
   try {
     await prisma.profile.upsert({
       where: { id: user.id },
@@ -152,23 +162,24 @@ export async function upsertOAuthProfile(user: OAuthUser): Promise<void> {
         ...(user.avatarUrl ? { avatarUrl: user.avatarUrl } : {}),
       },
     });
+    return user.id;
   } catch (err: unknown) {
-    // P2002 — email already exists under a different id (email+password user now using OAuth)
-    const isUniqueViolation =
-      typeof err === "object" &&
-      err !== null &&
-      "code" in err &&
-      (err as { code: string }).code === "P2002";
+    // P2002 — email already exists under a different id
+    if (!isUniqueViolation(err)) throw err;
 
-    if (!isUniqueViolation) throw err;
+    const existing = await prisma.profile.findUnique({
+      where: { email: user.email },
+      select: { id: true },
+    });
+    if (!existing) throw err;
 
     await prisma.profile.update({
-      where: { email: user.email },
+      where: { id: existing.id },
       data: {
-        id: user.id,
         name: user.name,
         ...(user.avatarUrl ? { avatarUrl: user.avatarUrl } : {}),
       },
     });
+    return existing.id;
   }
 }

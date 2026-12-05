@@ -7,7 +7,7 @@ export default function TeamsParentLoading() {
       <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl flex flex-col items-center justify-center py-16 animate-pulse">
         <VertexIcon size={40} className="animate-spin text-zinc-300 mb-4" />
         <div className="h-6 w-48 bg-zinc-200 rounded-md mb-2"></div>
-        <div className="h-4 w-32 bg-zinc-150 rounded-md"></div>
+        <div className="h-4 w-32 bg-zinc-200 rounded-md"></div>
       </div>
     </section>
   );

@@ -71,14 +71,14 @@ export default function KanbanColumn({
             type="button"
             onClick={onAddTask}
             aria-label={`Add task to ${column.title}`}
-            className="rounded p-1 transition-colors hover:bg-zinc-250 hover:text-zinc-600 cursor-pointer"
+            className="rounded p-1 transition-colors hover:bg-zinc-200 hover:text-zinc-600 cursor-pointer"
           >
             <Plus className="h-4 w-4" />
           </button>
           <button
             type="button"
             aria-label={`${column.title} options`}
-            className="rounded p-1 transition-colors hover:bg-zinc-250 hover:text-zinc-600 cursor-pointer"
+            className="rounded p-1 transition-colors hover:bg-zinc-200 hover:text-zinc-600 cursor-pointer"
           >
             <MoreHorizontal className="h-4 w-4" />
           </button>

@@ -43,7 +43,9 @@ export async function signup(
     // Bypass rate limiting in integration tests
   } else {
     const ip = await getClientIp();
-    const limitKey = `rate:auth:${ip}`;
+    // Per-endpoint keys: a mistyped sign-in must not consume the sign-up or
+    // password-reset budget for the same IP.
+    const limitKey = `rate:auth:signup:${ip}`;
     const check = await rateLimit(limitKey, 5, 60000);
     if (!check.success) {
       return {
@@ -63,7 +65,7 @@ export async function signin(
     // Bypass rate limiting in integration tests
   } else {
     const ip = await getClientIp();
-    const limitKey = `rate:auth:${ip}`;
+    const limitKey = `rate:auth:signin:${ip}`;
     const check = await rateLimit(limitKey, 5, 60000);
     if (!check.success) {
       return {
@@ -83,7 +85,7 @@ export async function forgotPassword(
     // Bypass rate limiting in integration tests
   } else {
     const ip = await getClientIp();
-    const limitKey = `rate:auth:${ip}`;
+    const limitKey = `rate:auth:forgot:${ip}`;
     const check = await rateLimit(limitKey, 5, 60000);
     if (!check.success) {
       return {

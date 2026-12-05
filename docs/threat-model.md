@@ -13,7 +13,7 @@ Scope: `main` branch. Every control below names the file that implements it. Sta
 | Asset | Why it matters |
 |---|---|
 | User accounts and sessions | Account takeover exposes all of a user's workspaces |
-| Team / project / task / comment / chat data | Confidentiality between workspaces is the core tenancy guarantee |
+| Team / project / task / comment / chat data | Confidentiality between workspaces is the core tenancy guarantee; membership is an explicit `TeamMember` row carrying a role |
 | Attachments (Supabase Storage) | May contain sensitive files |
 | `SESSION_SECRET` | Anyone holding it can mint a valid session for any user id |
 | `SUPABASE_SERVICE_KEY` | Bypasses RLS; used server-side by the upload route |
@@ -39,14 +39,14 @@ Anonymous visitor · authenticated user in workspace A attacking workspace B (pr
 | Forged session by guessing a user id | Cookie is `<userId>.<base64url(HMAC-SHA256)>`; verified with a constant-time comparison | ✅ | `lib/auth/session.ts` |
 | Weak/missing signing secret | Throws in production if `SESSION_SECRET` is unset | ✅ | `lib/auth/session.ts` `getSecret()` |
 | Cookie theft via script / downgrade | `httpOnly`, `secure` in production, `SameSite=Lax`, 7-day `maxAge` | ✅ | `setSessionCookie()` |
-| Stolen cookie reuse | **Token has no `iat`/`exp` and there is no server-side session record.** The 7-day limit is enforced only by the browser's cookie `maxAge`; logout only deletes the cookie; a captured token stays valid until `SESSION_SECRET` is rotated | ⚠️ | `signToken()`, `clearSessionCookie()` |
+| Stolen cookie reuse | The token now carries a signed `exp` that verification enforces, so a captured cookie expires server-side. There is still no server-side session record, so an unexpired token cannot be revoked early (logout elsewhere, password change) without rotating `SESSION_SECRET` | ⚠️ | `signToken()`, `verifyToken()` |
 | Authorization drift from a stale cookie | Edge guard checks signature only; each server action re-checks DB membership | ✅ | `proxy.ts`, `app/actions/*` |
 | Auth bypass in non-production | `getSessionUserId()` falls back to `TEST_USER_ID` when `NODE_ENV !== "production"`. Safe only if no reachable deployment runs with a non-production `NODE_ENV` | ⚠️ | `lib/auth/session.ts`, `app/actions/auth.ts` |
 | Credential brute force | 5 attempts/min per IP on sign-in, sign-up, forgot-password (shared key) | ⚠️ see rate limiting | `app/actions/auth.ts` |
 | Account enumeration via reset | Generic success message regardless of registration | ✅ | `lib/auth/forgot-password.ts` |
 | OAuth code interception / login CSRF | PKCE (S256, 32 random bytes); verifier held in an `httpOnly`, 10-minute cookie bound to the initiating browser and cleared after the callback | ✅ | `lib/auth/oauth.ts`, `app/api/auth/{google,github}/route.ts`, `app/api/auth/callback/route.ts` |
 | Open redirect after login | `next` is accepted only if it starts with `/` and not `//` | ✅ | `app/api/auth/callback/route.ts` |
-| Account merge on email collision | If an OAuth profile's email already exists under another id, the existing profile row is **re-keyed to the new id** (also in password sign-in). This trusts the provider's email claim | ⚠️ | `upsertOAuthProfile()`, `lib/auth/sign-in.ts` |
+| Account merge on email collision | If an OAuth profile's email already exists under another id, that existing row is kept (with all its attached data) and only its name/avatar are refreshed; the session is issued for the existing profile id. The primary key is no longer re-keyed. Still trusts the provider's verified email claim | ⚠️ | `upsertOAuthProfile()`, `lib/auth/sign-in.ts`, `lib/auth/sign-up.ts` |
 
 **Why a custom session instead of an established library:** the guard runs on the Edge runtime where Prisma/Node APIs are unavailable, and the goal was a cookie verifiable with Web Crypto alone. The cost is the missing expiry/revocation above. The planned fix is in section 7.
 
@@ -59,36 +59,42 @@ Anonymous visitor · authenticated user in workspace A attacking workspace B (pr
 | Modifying others' comments/attachments | Delete restricted to the author, plus access check | ✅ | `deleteTaskComment()`, `deleteTaskAttachment()` |
 | Reading another team's chat | Membership check before chat reads/writes | ✅ | `app/actions/chat.ts` |
 | Dependency edges across projects | Access verified on both tasks | ✅ | `addTaskDependency()` |
-| Fail-open on teamless projects | `verifyProjectAccess` skips the membership check when `project.teamId` is null, so any signed-in user could act on such a project. Today only the seeded default project can be teamless | ⚠️ | `verifyProjectAccess()` |
-| Privilege separation inside a workspace | **There is no role model.** Any member can delete projects; the only privileged actor is the workspace creator (kick/leave). Treat Vertex as flat-membership, not RBAC | ⚠️ | `deleteProject()`, `removeTeamMember()` |
+| Fail-open on teamless projects | `verifyProjectAccess` now **denies** when `project.teamId` is null, and `getProjects()` derives the caller's teams from the session instead of a client argument | ✅ | `verifyProjectAccess()`, `getProjects()` |
+| Privilege separation inside a workspace | Explicit `TeamMember` join table with `owner`/`admin`/`member`. Project deletion requires an owner or admin; owners and admins can remove members, but admins cannot remove the owner or other admins, and the owner cannot leave | ✅ | `verifyProjectAdmin()`, `removeTeamMember()` |
 | Invite link abuse | Invite link is the permanent team UUID; anyone with it can join; no expiry, revocation, or approval | ⚠️ | `joinTeamViaInvite()` |
 | Attachment record forgery | `addTaskAttachment` stores client-supplied `fileUrl`, `fileName`, `fileSize` without checking the URL points at this app's bucket under the caller's prefix | ⚠️ | `addTaskAttachment()` |
-| Illegal state values | `column`, `priority` are free strings server-side (no enum validation) | ⚠️ | `updateTaskColumn()`, `createTask()` |
+| Illegal state values | `column`/`priority` are normalized to known values, and free-text fields are trimmed, control-stripped and length-capped by `lib/validation.ts` | ✅ | `normalizeColumn()`, `normalizePriority()`, `updateTask()` |
+| Task dependency cycles | `addTaskDependency` runs a transitive DFS and rejects edges that would close a loop, not just self-dependencies | ✅ | `wouldCreateCycle()` |
+| Reading another workspace's projects | `getProjects()` derives the caller's workspaces from the session and ignores any supplied ids | ✅ | `getProjects()` |
+| Reading another workspace's activity feed | `getRecentActivity()` scopes the feed to the caller's project memberships and rejects foreign `projectId`s | ✅ | `getRecentActivity()` |
+| Invite preview leaking contact details | `getTeamInviteInfo()` returns only the creator's display name, never their email | ✅ | `getTeamInviteInfo()` |
 
 ### Uploads
 
 | Threat | Control | Status | Evidence |
 |---|---|---|---|
 | Anonymous upload | Session required (401 otherwise) | ✅ | `app/api/upload/route.ts` |
-| Oversized files | 20 MB cap | ⚠️ the body is parsed before the size check | same |
+| Oversized files | `Content-Length` is rejected before the body is read, with a 20 MB cap and a post-buffer length check | ✅ | `app/api/upload/route.ts` |
 | Dangerous types | Extension allowlist (images, pdf, txt, csv, zip, Office); `Content-Type` is set from the allowlist, never from the client | ✅ | `SAFE_EXTENSION_MAP` |
-| Extension/content mismatch | Magic-byte checks for png, jpg, gif, webp, pdf, zip, docx, xlsx; HTML/script heuristics on the first 1 KB of txt/csv. Legacy `doc`/`xls` have no content check | ⚠️ | same |
+| Extension/content mismatch | Magic-byte checks for png, jpg, gif, webp, pdf, zip; legacy `doc`/`xls` must carry the OLE2 header; `docx`/`xlsx` must be ZIP containers containing the OOXML manifest; HTML/script heuristics on the first 1 KB of txt/csv | ✅ | same |
 | Path traversal / overwrite | Filename sanitized to `[\w.-]`, object path `<userId>/<timestamp>-<name>`, `x-upsert: false` | ✅ | `sanitizeFileName()` |
 | Public readability | Files are served from the bucket's public URL; access is by URL knowledge only | ⚠️ | `publicUrl` |
 | Malware in archives/documents | Not scanned | 🔲 | n/a |
-| Upload flooding | No rate limit on this route | 🔲 | n/a |
+| Upload flooding | 20 uploads/min per authenticated user | ✅ | same |
 
 ### Rate limiting
 
 Backends in order: Redis (`INCR` + `EXPIRE`) → PostgreSQL atomic upsert (`ON CONFLICT … RETURNING`) → in-process memory (`lib/auth/rate-limit.ts`).
 
 - Redis and PostgreSQL tiers are shared across instances. The in-memory tier is **per instance** and is reached automatically if both fail, so the limiter degrades to fail-open for multi-instance deployments.
+- Keys are per endpoint (`rate:auth:signin`, `:signup`, `:forgot`, `rate:upload`), so a mistyped sign-in no longer consumes the reset budget.
+- The `RateLimit` table is created by a migration (not runtime DDL) and an expired window resets inside the atomic upsert, so no full-table prune scan runs per request.
 - The key is the first `X-Forwarded-For` hop. That value is trustworthy only when the platform overwrites the header (Vercel does); behind other proxies it is spoofable.
 - Limits are per IP, not per account, so distributed credential stuffing against one account is not throttled by this layer.
 
 ### Browser hardening
 
-`next.config.ts` sets `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, HSTS (1 year, preload), `Referrer-Policy: strict-origin-when-cross-origin`, and a CSP. **The CSP currently allows `'unsafe-inline'` and `'unsafe-eval'` in `script-src`, so it does not mitigate script injection**; it limits framing, connections, and fonts. No `dangerouslySetInnerHTML` appears in `app/` or `components/`. A nonce-based CSP is planned.
+`next.config.ts` sets `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, HSTS (1 year, preload), `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and a CSP with `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` and `frame-ancestors 'none'`. **The CSP still allows `'unsafe-inline'` and `'unsafe-eval'` in `script-src`, so it does not mitigate script injection**; it limits framing, objects, connections, and fonts. No `dangerouslySetInnerHTML` appears in `app/` or `components/`. A nonce-based CSP is still planned.
 
 ### Injection
 
@@ -100,10 +106,8 @@ Supabase and Vercel platform security; physical or device compromise; secrets st
 
 ## 7. Roadmap (priority order)
 
-1. Add `iat`/`exp` to the session payload, enforce expiry on verify, and add a server-side session/token-version check so logout and password change revoke sessions.
-2. Make `verifyProjectAccess` deny when `teamId` is null.
-3. Replace the CSP with a nonce-based policy (drop `unsafe-inline`/`unsafe-eval`).
-4. Add roles (owner/admin/member) and gate `deleteProject`, member removal, and invite management; make invite links revocable and expiring.
-5. Validate `fileUrl` against the caller's own storage prefix; add upload rate limiting; move to private bucket + signed URLs.
-6. Server-side schema validation (zod) for enum-like and free-text fields.
-7. Authz regression tests (cross-team read/write/delete per action) in CI, plus CodeQL and Dependabot.
+1. Add a server-side session/token-version check so logout and password change revoke already-issued tokens (token `exp` is now enforced).
+2. Replace the CSP with a nonce-based policy (drop `unsafe-inline`/`unsafe-eval`).
+3. Make invite links revocable and expiring; add role management UI for promoting admins.
+4. Validate `fileUrl` against the caller's own storage prefix; move to private bucket + signed URLs.
+5. Authz regression tests (cross-team read/write/delete per action) in CI, plus CodeQL and Dependabot.

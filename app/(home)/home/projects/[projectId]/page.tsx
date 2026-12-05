@@ -66,7 +66,7 @@ export default async function ProjectPage({ params }: PageProps) {
   // of that workspace.
   if (dbProject.teamId) {
     const isMember = await prisma.team.findFirst({
-      where: { id: dbProject.teamId, members: { some: { id: userId ?? "" } } },
+      where: { id: dbProject.teamId, members: { some: { userId: userId ?? "" } } },
       select: { id: true },
     });
     if (!isMember) {

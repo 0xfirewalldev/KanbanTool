@@ -107,7 +107,7 @@ export default function CreateWorkspace() {
                 )}
               </button>
             </div>
-            <p className="text-[11px] text-zinc-450 font-sans mt-1">
+            <p className="text-[11px] text-zinc-400 font-sans mt-1">
               Anyone with this link can join &quot;{createdTeam.name}&quot;
               after signing in to Vertex Canvas.
             </p>
@@ -166,7 +166,7 @@ export default function CreateWorkspace() {
           <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
           <div>
             <h5 className="text-[11px] font-bold text-zinc-800">Secure Sync</h5>
-            <p className="text-[9px] text-zinc-450 mt-0.5 font-sans leading-normal">
+            <p className="text-[9px] text-zinc-400 mt-0.5 font-sans leading-normal">
               Encrypted messaging lines for workspace developers.
             </p>
           </div>
@@ -177,7 +177,7 @@ export default function CreateWorkspace() {
             <h5 className="text-[11px] font-bold text-zinc-800">
               Real-Time Hub
             </h5>
-            <p className="text-[9px] text-zinc-450 mt-0.5 font-sans leading-normal">
+            <p className="text-[9px] text-zinc-400 mt-0.5 font-sans leading-normal">
               Concurrent chat stream integrated with database pipelines.
             </p>
           </div>
