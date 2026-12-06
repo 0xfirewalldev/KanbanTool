@@ -166,7 +166,7 @@ export default function SettingsForm({ profile }: SettingsFormProps) {
 
             {bio && (
               <div className="mt-4 pt-4 border-t border-zinc-100 w-full text-left">
-                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1">
+                <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider block mb-1">
                   Bio Summary
                 </span>
                 <p className="text-xs text-zinc-600 font-sans leading-relaxed break-words">
@@ -303,7 +303,7 @@ export default function SettingsForm({ profile }: SettingsFormProps) {
                       </button>
                     )}
                   </div>
-                  <p className="text-[10px] text-zinc-400 mt-1">
+                  <p className="text-xs text-zinc-400 mt-1">
                     Supports JPG, PNG, or WebP up to 1MB.
                   </p>
                 </div>

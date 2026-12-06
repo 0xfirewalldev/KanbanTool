@@ -1,5 +1,11 @@
 import { prisma } from "../prisma";
 import { isUniqueViolation } from "../validation";
+import { isEmailDeliveryConfigured } from "../email";
+import {
+  createVerificationToken,
+  sendVerificationEmail,
+} from "./email-verification";
+import { hashPassword } from "./password";
 import { setSessionCookie } from "./session";
 
 export type SignUpField = "name" | "email" | "password";
@@ -8,6 +14,9 @@ export type SignUpState = {
   status: "idle" | "success" | "error";
   message?: string;
   errors?: Partial<Record<SignUpField, string>>;
+  /** True when the account exists but no session was started: the address must
+   *  be verified first. */
+  requiresVerification?: boolean;
 };
 
 export type SignUpInput = {
@@ -22,25 +31,6 @@ const initialSignUpState: SignUpState = {
 
 export function getInitialSignUpState() {
   return initialSignUpState;
-}
-
-function getSupabaseAuthConfig() {
-  const supabaseUrl =
-    process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey =
-    process.env.SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!supabaseUrl || !supabaseAnonKey) {
-    return {
-      error:
-        "Supabase auth is not configured. Add SUPABASE_URL and SUPABASE_ANON_KEY to your environment.",
-    };
-  }
-
-  return {
-    supabaseUrl,
-    supabaseAnonKey,
-  };
 }
 
 function validateSignUpInput(input: SignUpInput) {
@@ -68,69 +58,18 @@ function validateSignUpInput(input: SignUpInput) {
   };
 }
 
-async function signUpWithSupabaseAuth(input: SignUpInput) {
-  const config = getSupabaseAuthConfig();
+const DUPLICATE_EMAIL =
+  "An account with this email already exists. Try signing in instead.";
 
-  if ("error" in config) {
-    return {
-      error: config.error,
-    };
-  }
+const VERIFY_MESSAGE =
+  "Check your inbox for a verification link (valid for 24 hours). You can sign in once your email is verified.";
 
-  const response = await fetch(`${config.supabaseUrl}/auth/v1/signup`, {
-    method: "POST",
-    headers: {
-      apikey: config.supabaseAnonKey,
-      Authorization: `Bearer ${config.supabaseAnonKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      email: input.email,
-      password: input.password,
-      data: {
-        name: input.name,
-      },
-    }),
-  });
-
-  const payload = (await response.json().catch(() => null)) as {
-    error?: string;
-    msg?: string;
-    message?: string;
-    user?: {
-      id?: string;
-      email?: string;
-      user_metadata?: {
-        name?: string;
-      };
-    };
-  } | null;
-
-  if (!response.ok) {
-    return {
-      error:
-        payload?.msg ??
-        payload?.message ??
-        payload?.error ??
-        "Unable to create the Supabase auth user.",
-    };
-  }
-
-  const userId = payload?.user?.id;
-
-  if (!userId) {
-    return {
-      error: "Supabase did not return a user id for the new account.",
-    };
-  }
-
-  return {
-    userId,
-    email: payload.user?.email ?? input.email,
-    name: payload.user?.user_metadata?.name ?? input.name,
-  };
-}
-
+/**
+ * Password sign-up deliberately does **not** start a session: the address has
+ * not been proven yet. Until Profile.emailVerifiedAt is set, no OAuth identity
+ * may attach to this account by email match, which is what stops an attacker
+ * from pre-claiming a victim's address and inheriting their later OAuth login.
+ */
 export async function createSignup(input: SignUpInput): Promise<SignUpState> {
   const validated = validateSignUpInput(input);
 
@@ -142,56 +81,86 @@ export async function createSignup(input: SignUpInput): Promise<SignUpState> {
     };
   }
 
-  const authResult = await signUpWithSupabaseAuth(validated.data);
+  const { name, email, password } = validated.data;
 
-  if ("error" in authResult) {
-    return {
-      status: "error",
-      message: authResult.error,
-    };
+  const existing = await prisma.profile.findUnique({
+    where: { email },
+    select: { id: true, name: true, emailVerifiedAt: true },
+  });
+
+  if (existing) {
+    // An unverified row may be an abandoned attempt or an address-squatting
+    // attempt. Re-send the verification link instead of failing, so the real
+    // owner can always claim the account.
+    if (!existing.emailVerifiedAt) {
+      // Without a mail transport the link cannot be delivered. Never start a
+      // session for an existing row here: the caller set a *new* password and
+      // has not proven they control the address.
+      if (!isEmailDeliveryConfigured()) {
+        return {
+          status: "error",
+          message:
+            "This email already has an unverified account on this server. Sign in with the password you used to create it.",
+        };
+      }
+
+      const token = await createVerificationToken(existing.id);
+      await sendVerificationEmail({
+        email,
+        name: existing.name ?? name,
+        token,
+      });
+      return {
+        status: "success",
+        message: VERIFY_MESSAGE,
+        requiresVerification: true,
+      };
+    }
+    return { status: "error", message: DUPLICATE_EMAIL };
   }
 
-  // Two-step upsert: first try matching by Supabase user id.
-  // If that triggers a unique constraint on email (a profile row already exists
-  // with the same email but a different id), keep that existing row and its data
-  // rather than re-keying a primary key that other tables reference.
-  let profileId = authResult.userId;
-  try {
-    await prisma.profile.upsert({
-      where: { id: authResult.userId },
-      create: {
-        id: authResult.userId,
-        email: authResult.email,
-        name: authResult.name,
-      },
-      update: {
-        email: authResult.email,
-        name: authResult.name,
-      },
-    });
-  } catch (err: unknown) {
-    // P2002 = Prisma unique constraint violation
-    if (!isUniqueViolation(err)) throw err;
+  const passwordHash = await hashPassword(password);
 
-    const existing = await prisma.profile.findUnique({
-      where: { email: authResult.email },
+  try {
+    const profile = await prisma.profile.create({
+      data: {
+        id: crypto.randomUUID(),
+        email,
+        name,
+        passwordHash,
+        // Explicit null: this account has not proven the address yet.
+        emailVerifiedAt: null,
+      },
       select: { id: true },
     });
-    if (!existing) throw err;
 
-    await prisma.profile.update({
-      where: { id: existing.id },
-      data: { name: authResult.name },
-    });
-    profileId = existing.id;
+    const token = await createVerificationToken(profile.id);
+    await sendVerificationEmail({ email, name, token });
+
+    // No mail transport means no one can verify; start the session so the
+    // account is usable. OAuth linking to this unverified row stays refused.
+    if (!isEmailDeliveryConfigured()) {
+      await setSessionCookie(profile.id, 0);
+      return {
+        status: "success",
+        message:
+          "Account created. Email delivery is not configured on this server, so you can use your password right away.",
+      };
+    }
+
+    return {
+      status: "success",
+      message: VERIFY_MESSAGE,
+      requiresVerification: true,
+    };
+  } catch (err: unknown) {
+    // Two concurrent sign-ups with the same email can race past the pre-check;
+    // the unique constraint is the authority.
+    if (isUniqueViolation(err)) {
+      return { status: "error", message: DUPLICATE_EMAIL };
+    }
+    throw err;
   }
-
-  await setSessionCookie(profileId);
-
-  return {
-    status: "success",
-    message: "Account successfully initialized.",
-  };
 }
 
 export function formDataToSignUpInput(formData: FormData): SignUpInput {

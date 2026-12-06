@@ -5,7 +5,7 @@ import { getProject as getStaticProject } from "@/lib/projects";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import type { WorkflowNode, WorkflowNodeStatus, DependencyMode } from "@/lib/projects";
-import { getSessionUserId } from "@/lib/auth/session";
+import { getSessionUserId } from "@/lib/auth/session-user";
 
 interface CustomNodeState {
   status?: WorkflowNodeStatus;

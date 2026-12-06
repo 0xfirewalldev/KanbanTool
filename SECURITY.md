@@ -37,7 +37,7 @@ Out of scope:
 - Findings that require a compromised dev machine or leaked `.env`
 - Denial of service via volumetric traffic
 - Missing best-practice headers with no demonstrable impact
-- Vulnerabilities in third-party services (Supabase, Vercel) themselves
+- Vulnerabilities in third-party services (Neon, Google, GitHub, Vercel) themselves
 
 ## Safe harbor
 

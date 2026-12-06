@@ -73,7 +73,7 @@ function MemberMultiSelect({
           }
           className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-950 focus:ring-1 focus:ring-zinc-950 focus:outline-hidden"
         />
-        <p className="text-[10px] text-zinc-400">
+        <p className="text-xs text-zinc-400">
           No team linked — type names manually.
         </p>
       </div>
@@ -92,7 +92,7 @@ function MemberMultiSelect({
               key={m.id}
               type="button"
               onClick={() => toggle(name)}
-              className={`flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-all cursor-pointer ${
+              className={`flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium transition-all cursor-pointer ${
                 active
                   ? "border-zinc-950 bg-zinc-950 text-white"
                   : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-400"
@@ -166,7 +166,7 @@ function TeamPills({ members }: { members: string[] }) {
       {members.map((member) => (
         <span
           key={member}
-          className="rounded-md border border-zinc-200 bg-white px-2 py-0.5 text-[10px] font-medium text-zinc-600"
+          className="rounded-md border border-zinc-200 bg-white px-2 py-0.5 text-xs font-medium text-zinc-600"
         >
           {member}
         </span>
@@ -470,7 +470,7 @@ export function ProjectWorkflow({
                           <span
                             className={`h-2.5 w-2.5 rounded-full ${config.dotClass}`}
                           />
-                          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                          <span className="font-mono text-xs font-bold uppercase tracking-wider text-zinc-400">
                             Node {index + 1}
                           </span>
                         </div>
@@ -500,13 +500,13 @@ export function ProjectWorkflow({
                     )}
                     <div className="mt-4 grid grid-cols-2 gap-3 flex-1">
                       <div>
-                        <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-zinc-400">
+                        <p className="mb-1 text-xs font-bold uppercase tracking-wider text-zinc-400">
                           Support
                         </p>
                         <TeamPills members={node.supportTeam} />
                       </div>
                       <div>
-                        <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-zinc-400">
+                        <p className="mb-1 text-xs font-bold uppercase tracking-wider text-zinc-400">
                           Forward
                         </p>
                         <TeamPills members={node.forwardTeam} />
@@ -520,7 +520,7 @@ export function ProjectWorkflow({
                         </span>
                       </span>
                       <span
-                        className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${config.badgeClass}`}
+                        className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider ${config.badgeClass}`}
                       >
                         <StatusIcon className="h-3 w-3" />
                         {config.label}
@@ -579,7 +579,7 @@ export function ProjectWorkflow({
                   : "Update ownership, outputs, and team assignments."}
               </p>
               {teamMembers.length > 0 && (
-                <p className="mt-1 text-[10px] text-blue-600 font-medium">
+                <p className="mt-1 text-xs text-blue-600 font-medium">
                   {teamMembers.length} team member
                   {teamMembers.length === 1 ? "" : "s"} available to assign
                 </p>
@@ -662,7 +662,7 @@ export function ProjectWorkflow({
                     <SelectItem value="completed">Completed</SelectItem>
                   </SelectContent>
                 </Select>
-                <p className="text-[10px] text-zinc-400">
+                <p className="text-xs text-zinc-400">
                   Status auto-computes from tasks in the mapped column.
                 </p>
               </div>
@@ -755,7 +755,7 @@ export function ProjectWorkflow({
                   onChange={(e) => setNodeBlocker(e.target.value)}
                   className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 focus:outline-hidden text-amber-900"
                 />
-                <p className="text-[10px] text-zinc-400">
+                <p className="text-xs text-zinc-400">
                   {"Adding a blocker automatically sets this node's status to \"Stuck\"."}
                 </p>
               </div>

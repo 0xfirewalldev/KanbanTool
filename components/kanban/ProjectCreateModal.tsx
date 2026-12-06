@@ -145,7 +145,7 @@ export default function ProjectCreateModal({
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-[10px] text-zinc-400">
+              <p className="text-xs text-zinc-400">
                 Projects belong to a workspace — only members of that
                 workspace can see it and its tasks.
               </p>

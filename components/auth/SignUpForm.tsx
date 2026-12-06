@@ -15,7 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
-import { ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Eye, EyeOff } from "lucide-react";
 import { Separator } from "../ui/separator";
 import GoogleIcon from "../iconComp/GoogleIcon";
 import GithubIcon from "../iconComp/GithubIcon";
@@ -52,11 +52,13 @@ export default function SignUpForm() {
   const oauthError = searchParams.get("error");
 
   useEffect(() => {
-    if (state.status === "success") {
+    // No session is issued until the email is verified, so only redirect when
+    // the account was usable immediately.
+    if (state.status === "success" && !state.requiresVerification) {
       router.push(redirectTo);
       router.refresh();
     }
-  }, [state.status, router, redirectTo]);
+  }, [state.status, state.requiresVerification, router, redirectTo]);
 
   function handleGoogleSignIn() {
     const params = new URLSearchParams({ next: redirectTo });
@@ -66,6 +68,27 @@ export default function SignUpForm() {
   function handleGithubSignIn() {
     const params = new URLSearchParams({ next: redirectTo });
     window.location.href = `/api/auth/github?${params.toString()}`;
+  }
+
+  if (state.status === "success" && state.requiresVerification) {
+    return (
+      <div className="relative flex min-h-screen items-center justify-center bg-muted/30 px-4">
+        <Card className="w-full max-w-sm shadow-sm text-center">
+          <CardHeader>
+            <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50">
+              <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+            </div>
+            <CardTitle>Check your email</CardTitle>
+            <CardDescription>{state.message}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild className="w-full">
+              <Link href="/signIn">Go to sign in</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return (

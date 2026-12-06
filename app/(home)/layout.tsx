@@ -2,7 +2,7 @@ import Sidebar from "@/components/Sidebar";
 import SidebarMain from "@/components/SidebarMain";
 import PageTransition from "@/components/animations/PageTransition";
 import type { ReactNode } from "react";
-import { getSessionUserId } from "@/lib/auth/session";
+import { getSessionUserId } from "@/lib/auth/session-user";
 import { prisma } from "@/lib/prisma";
 import { getProjects } from "@/app/actions/tasks";
 import { getUserTeams } from "@/app/actions/chat";

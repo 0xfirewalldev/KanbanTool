@@ -167,7 +167,7 @@ export default function NotificationBell({
       >
         <Bell className="h-4 w-4" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-0.5 text-[9px] font-bold text-white leading-none">
+          <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-0.5 text-xs font-bold text-white leading-none">
             {badgeLabel}
           </span>
         )}
@@ -183,7 +183,7 @@ export default function NotificationBell({
                 Notifications
               </span>
               {unreadCount > 0 && (
-                <span className="rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-600">
+                <span className="rounded-full bg-red-100 px-1.5 py-0.5 text-xs font-bold text-red-600">
                   {unreadCount} new
                 </span>
               )}
@@ -195,7 +195,7 @@ export default function NotificationBell({
                   onClick={handleMarkAll}
                   disabled={isPending}
                   title="Mark all as read"
-                  className="flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-semibold text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer disabled:opacity-50"
+                  className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <CheckCheck className="h-3 w-3" />
                   All read
@@ -249,7 +249,7 @@ export default function NotificationBell({
                       >
                         {notif.message}
                       </p>
-                      <p className="mt-0.5 text-[10px] text-zinc-400">
+                      <p className="mt-0.5 text-xs text-zinc-400">
                         {timeAgo(notif.createdAt)}
                       </p>
                     </div>

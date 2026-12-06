@@ -19,6 +19,14 @@ model Profile {
   name                String?
   bio                 String?
   avatarUrl           String?
+  // Null for OAuth-only accounts; set by the email/password flow.
+  passwordHash        String?
+  // Bumped on password reset to invalidate every previously issued session.
+  sessionVersion      Int              @default(0)
+  // Set when the address is proven (verification link, password reset, or a
+  // provider-verified OAuth email). Null means the password account is unproven
+  // and must never receive an OAuth identity by email match.
+  emailVerifiedAt     DateTime?
   lastActiveAt        DateTime?
   createdAt           DateTime         @default(now())
   updatedAt           DateTime         @updatedAt
@@ -31,6 +39,9 @@ model Profile {
   attachments         Attachment[]
   receivedInvitations TeamInvitation[]
   notifications       Notification[]
+  resetTokens         PasswordResetToken[]
+  verificationTokens  EmailVerificationToken[]
+  files               FileObject[]
 }
 
 model Project {
@@ -145,6 +156,7 @@ model Comment {
 model Attachment {
   id        String   @id @default(uuid())
   fileName  String
+  // Internal, access-checked path: /api/files/<FileObject id>
   fileUrl   String
   fileSize  Int
   taskId    String
@@ -154,6 +166,49 @@ model Attachment {
   createdAt DateTime @default(now())
 
   @@index([taskId])
+  @@index([fileUrl])
+}
+
+// One-time password reset tokens. Only the SHA-256 hash is stored.
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  userId    String
+  user      Profile   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// One-time email-verification tokens. Only the SHA-256 hash is stored.
+model EmailVerificationToken {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  userId    String
+  user      Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// Uploaded file bytes live in Postgres so the app needs no external object
+// store. Reads go through /api/files/[id], which enforces session + team access.
+model FileObject {
+  id        String   @id @default(uuid())
+  ownerId   String
+  owner     Profile  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  fileName  String
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([ownerId])
 }
 
 model Notification {

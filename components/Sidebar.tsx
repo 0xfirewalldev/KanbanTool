@@ -466,7 +466,7 @@ export default function Sidebar({
                   <span className="truncate text-xs font-semibold text-zinc-950">
                     {displayName}
                   </span>
-                  <span className="truncate text-[10px] text-zinc-400">
+                  <span className="truncate text-xs text-zinc-400">
                     {displayEmail}
                   </span>
                 </div>
@@ -667,7 +667,7 @@ export default function Sidebar({
                     <span className="truncate text-xs font-semibold text-zinc-950">
                       {displayName}
                     </span>
-                    <span className="truncate text-[10px] text-zinc-400">
+                    <span className="truncate text-xs text-zinc-400">
                       {displayEmail}
                     </span>
                   </div>

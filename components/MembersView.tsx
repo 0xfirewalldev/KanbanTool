@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
-import { removeTeamMember } from "@/app/actions/chat";
+import { removeTeamMember, updateTeamMemberRole } from "@/app/actions/chat";
 import type { TeamRole } from "@/lib/roles";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -105,6 +105,31 @@ export default function MembersView({
         message,
         type: "error",
       });
+    } finally {
+      setIsActionInProgress(null);
+    }
+  };
+
+  const handleRoleChange = async (
+    memberId: string,
+    nextRole: "admin" | "member",
+  ) => {
+    setIsActionInProgress(memberId);
+    try {
+      await updateTeamMemberRole(teamId, memberId, nextRole);
+      toast({
+        title: nextRole === "admin" ? "Promoted to Admin" : "Admin revoked",
+        message:
+          nextRole === "admin"
+            ? "This member can now moderate the workspace."
+            : "This member is back to a standard role.",
+        type: "success",
+      });
+      router.refresh();
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Failed to change role.";
+      toast({ title: "Action Failed", message, type: "error" });
     } finally {
       setIsActionInProgress(null);
     }
@@ -360,7 +385,7 @@ export default function MembersView({
                                 {memberName}
                               </span>
                               {isCurrent && (
-                                <span className="shrink-0 rounded-full bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 text-[10px] font-medium text-indigo-600">
+                                <span className="shrink-0 rounded-full bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 text-xs font-medium text-indigo-600">
                                   You
                                 </span>
                               )}
@@ -379,17 +404,17 @@ export default function MembersView({
                           </div>
                           <div className="flex items-center gap-1">
                             {isOwner ? (
-                              <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 border border-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-700">
+                              <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 border border-amber-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-amber-700">
                                 <Shield className="h-2.5 w-2.5" />
                                 Owner
                               </span>
                             ) : isAdmin ? (
-                              <span className="inline-flex items-center gap-0.5 rounded bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-indigo-700">
+                              <span className="inline-flex items-center gap-0.5 rounded bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-indigo-700">
                                 <Shield className="h-2.5 w-2.5" />
                                 Admin
                               </span>
                             ) : (
-                              <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-500">
+                              <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-xs font-medium text-zinc-500">
                                 Member
                               </span>
                             )}
@@ -398,7 +423,28 @@ export default function MembersView({
 
                         {/* Action buttons */}
                         {(!isOwner && (canModerate || isCurrent)) && (
-                          <div className="pt-2 border-t border-zinc-100">
+                          <div className="pt-2 border-t border-zinc-100 space-y-2">
+                            {!isCurrent && currentUserRole === "owner" && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={isActionInProgress !== null}
+                                onClick={() =>
+                                  handleRoleChange(
+                                    member.id,
+                                    isAdmin ? "member" : "admin",
+                                  )
+                                }
+                                className="w-full text-xs font-semibold justify-center h-8"
+                              >
+                                <ShieldCheck className="h-3 w-3 mr-1.5" />
+                                {isActionInProgress === member.id
+                                  ? "Updating..."
+                                  : isAdmin
+                                    ? "Revoke admin"
+                                    : "Make admin"}
+                              </Button>
+                            )}
                             {isCurrent ? (
                               <Button
                                 variant="destructive"

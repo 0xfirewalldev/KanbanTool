@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { getSessionUserId } from "@/lib/auth/session";
+import { getSessionUserId } from "@/lib/auth/session-user";
 import { normalizeText } from "@/lib/validation";
 import { isTeamAdmin, toMemberProfiles } from "@/lib/roles";
 import { revalidatePath } from "next/cache";
@@ -148,63 +148,15 @@ export async function createTeam(name: string) {
     throw new Error("Workspace name is required.");
   }
 
-  // Guard: ensure a Profile row exists for this session user.
-  // Missing profiles happen when test scripts create Supabase auth users
-  // directly, bypassing the sign-up flow that writes the Profile row.
+  // A missing Profile row means the database was reset or the account was
+  // deleted. Clear the stale session so the user signs in again.
   const existing = await prisma.profile.findUnique({ where: { id: userId } });
   if (!existing) {
-    const supabaseUrl =
-      process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-    const serviceKey = process.env.SUPABASE_SERVICE_KEY ?? "";
-
-    if (!supabaseUrl || !serviceKey) {
-      throw new Error(
-        "Your account profile is missing. Please sign out and sign back in to fix this.",
-      );
-    }
-
-    // Fetch the auth user record from Supabase using the service key
-    const res = await fetch(`${supabaseUrl}/auth/v1/admin/users/${userId}`, {
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-      },
-    });
-
-    if (!res.ok) {
-      // Log the actual Supabase error for debugging
-      const errBody = await res.json().catch(() => null);
-      console.error("[createTeam] Supabase admin user lookup failed:", {
-        status: res.status,
-        userId,
-        body: errBody,
-      });
-
-      // 404 means the auth user was deleted (e.g. leftover test accounts).
-      // Clear the stale session so the user is prompted to sign in fresh.
-      const { clearSessionCookie } = await import("@/lib/auth/session");
-      await clearSessionCookie();
-
-      throw new Error(
-        res.status === 404
-          ? "This account no longer exists. Please sign up or sign in with a different account."
-          : "Your account profile could not be recovered. Please sign out and sign back in.",
-      );
-    }
-
-    const authUser = (await res.json()) as {
-      id: string;
-      email: string;
-      user_metadata?: { name?: string };
-    };
-
-    await prisma.profile.create({
-      data: {
-        id: authUser.id,
-        email: authUser.email,
-        name: authUser.user_metadata?.name ?? authUser.email.split("@")[0],
-      },
-    });
+    const { clearSessionCookie } = await import("@/lib/auth/session");
+    await clearSessionCookie();
+    throw new Error(
+      "Your account profile is missing. Please sign out and sign in again.",
+    );
   }
 
   // Create the team and connect ONLY the creator. Additional members join
@@ -385,5 +337,62 @@ export async function removeTeamMember(teamId: string, memberId: string) {
   revalidatePath(`/teams/${teamId}/members`);
   revalidatePath("/home");
 
+  return { success: true };
+}
+/**
+ * Change a member's role. Only the workspace owner may grant or revoke admin.
+ * The owner's own role is fixed so a workspace can never lose its owner.
+ */
+export async function updateTeamMemberRole(
+  teamId: string,
+  memberId: string,
+  role: "admin" | "member",
+): Promise<{ success: true }> {
+  const userId = await getSessionUserId();
+  if (!userId) {
+    throw new Error("You must be logged in to perform this action.");
+  }
+
+  if (role !== "admin" && role !== "member") {
+    throw new Error("Invalid role.");
+  }
+
+  const team = await prisma.team.findUnique({
+    where: { id: teamId },
+    select: { creatorId: true },
+  });
+  if (!team) {
+    throw new Error("Workspace not found.");
+  }
+
+  const actorMembership = await prisma.teamMember.findUnique({
+    where: { teamId_userId: { teamId, userId } },
+    select: { role: true },
+  });
+  const actorRole =
+    userId === team.creatorId ? "owner" : (actorMembership?.role ?? "member");
+
+  if (actorRole !== "owner") {
+    throw new Error("Only the workspace owner can change roles.");
+  }
+  if (memberId === team.creatorId) {
+    throw new Error("The owner's role cannot be changed.");
+  }
+
+  const target = await prisma.teamMember.findUnique({
+    where: { teamId_userId: { teamId, userId: memberId } },
+    select: { id: true },
+  });
+  if (!target) {
+    throw new Error("This person is not a member of the workspace.");
+  }
+
+  await prisma.teamMember.update({
+    where: { teamId_userId: { teamId, userId: memberId } },
+    data: { role },
+  });
+
+  revalidatePath(`/teams/${teamId}/members`);
+  revalidatePath("/teams");
   return { success: true };
 }

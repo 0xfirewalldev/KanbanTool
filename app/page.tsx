@@ -9,7 +9,7 @@ import {
   Cpu,
 } from "lucide-react";
 import Link from "next/link";
-import { getSessionUserId } from "@/lib/auth/session";
+import { getSessionUserId } from "@/lib/auth/session-user";
 import { prisma } from "@/lib/prisma";
 import AnimatedHero from "@/components/animations/AnimatedHero";
 import RevealOnScroll from "@/components/animations/RevealOnScroll";
@@ -87,7 +87,7 @@ export default async function Home() {
                     className="h-8 w-8 rounded-full border border-zinc-200 object-cover transition-all group-hover:border-zinc-950"
                   />
                 ) : (
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-950 text-[10px] font-semibold text-white border border-zinc-200 transition-all group-hover:bg-zinc-800">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-950 text-xs font-semibold text-white border border-zinc-200 transition-all group-hover:bg-zinc-800">
                     {initials}
                   </div>
                 )}
@@ -212,7 +212,7 @@ export default async function Home() {
                 <div className="w-2.5 h-2.5 rounded-full bg-red-400" />
                 <div className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
                 <div className="w-2.5 h-2.5 rounded-full bg-green-400" />
-                <span className="text-[10px] font-mono text-zinc-400 ml-2">Interactive Workspace Preview</span>
+                <span className="text-xs font-mono text-zinc-400 ml-2">Interactive Workspace Preview</span>
               </div>
               <LandingKanban />
             </div>

@@ -407,7 +407,7 @@ export default function DependencyGraph({
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${col.dotColor}`}
                     />
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                    <span className="text-xs font-bold uppercase tracking-wider text-zinc-500">
                       {col.title}
                     </span>
                   </div>
@@ -547,21 +547,21 @@ export default function DependencyGraph({
                   className={`group select-none rounded-xl border bg-white p-3 shadow-3xs hover:shadow-2xs transition-all duration-200 cursor-pointer flex flex-col justify-between ${borderClass}`}
                 >
                   <div className="flex items-center justify-between gap-1.5">
-                    <span className="font-mono text-[9px] font-bold text-zinc-400 group-hover:text-zinc-500">
+                    <span className="font-mono text-xs font-bold text-zinc-400 group-hover:text-zinc-500">
                       {task.id}
                     </span>
                     <span
-                      className={`rounded-md border px-1 py-0.5 text-[8px] font-bold uppercase tracking-wider ${priorityMeta.badgeClass}`}
+                      className={`rounded-md border px-1 py-0.5 text-xs font-bold uppercase tracking-wider ${priorityMeta.badgeClass}`}
                     >
                       {priorityMeta.label}
                     </span>
                   </div>
 
-                  <h4 className="text-[11px] font-medium leading-snug text-zinc-800 line-clamp-2 pr-1 select-none">
+                  <h4 className="text-xs font-medium leading-snug text-zinc-800 line-clamp-2 pr-1 select-none">
                     {task.title}
                   </h4>
 
-                  <div className="flex items-center justify-between border-t border-zinc-100 pt-1.5 text-[9px]">
+                  <div className="flex items-center justify-between border-t border-zinc-100 pt-1.5 text-xs">
                     <span className="text-zinc-400 truncate max-w-[90px] font-sans">
                       {task.assignee?.name ||
                         task.assignee?.email.split("@")[0] ||
@@ -597,7 +597,7 @@ export default function DependencyGraph({
             {/* Task header */}
             <div className="flex items-start justify-between border-b border-zinc-100 pb-3">
               <div>
-                <span className="font-mono text-[10px] font-bold text-zinc-400">
+                <span className="font-mono text-xs font-bold text-zinc-400">
                   {selectedTask.id}
                 </span>
                 <h3 className="text-sm font-bold text-zinc-950 mt-0.5 leading-snug">
@@ -643,7 +643,7 @@ export default function DependencyGraph({
                   Priority:
                 </span>
                 <span
-                  className={`inline-block border rounded-md px-2 py-0.5 font-bold uppercase tracking-wider text-[9px] ${
+                  className={`inline-block border rounded-md px-2 py-0.5 font-bold uppercase tracking-wider text-xs ${
                     (
                       priorityConfigs[
                         selectedTask.priority?.toLowerCase() || "medium"
@@ -685,7 +685,7 @@ export default function DependencyGraph({
                         }`}
                       >
                         <div className="min-w-0">
-                          <span className="font-mono text-[9px] font-bold text-zinc-400 block">
+                          <span className="font-mono text-xs font-bold text-zinc-400 block">
                             {dep.id}
                           </span>
                           <span
@@ -695,7 +695,7 @@ export default function DependencyGraph({
                             {dep.title}
                           </span>
                           <span
-                            className={`text-[9px] mt-0.5 font-semibold ${
+                            className={`text-xs mt-0.5 font-semibold ${
                               isDone ? "text-emerald-600" : "text-amber-600"
                             }`}
                           >
@@ -758,7 +758,7 @@ export default function DependencyGraph({
                   </button>
                 </form>
               ) : (
-                <p className="text-[10px] text-zinc-400 italic">
+                <p className="text-xs text-zinc-400 italic">
                   No other active tasks available to set as dependencies.
                 </p>
               )}
@@ -770,7 +770,7 @@ export default function DependencyGraph({
             <p className="text-xs font-semibold text-zinc-800">
               No Task Selected
             </p>
-            <p className="text-[10px] text-zinc-400 mt-1">
+            <p className="text-xs text-zinc-400 mt-1">
               Click any task node in the diagram to inspect its blockages and
               manage dependencies.
             </p>
