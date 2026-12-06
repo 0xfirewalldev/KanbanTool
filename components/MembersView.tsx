@@ -181,9 +181,9 @@ export default function MembersView({
     : "Unknown Owner";
 
   return (
-    <div className="flex-1 min-h-[calc(100vh-56px)] md:min-h-screen bg-zinc-50/40 pb-12">
+    <div className="min-h-[calc(100vh-56px)] flex-1 bg-background pb-12 md:min-h-screen">
       {/* Header Bar */}
-      <div className="sticky top-0 z-20 border-b border-zinc-200/80 bg-white/80 backdrop-blur-md px-4 py-4 md:px-8">
+      <div className="sticky top-14 z-20 border-b border-zinc-200/80 bg-white/90 px-4 py-4 backdrop-blur-md md:top-0 md:px-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Button
@@ -196,16 +196,20 @@ export default function MembersView({
               <ArrowLeft className="h-4 w-4 text-zinc-600" />
             </Button>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight text-zinc-900">
-                  Team Members
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+                Workspace
+              </p>
+              <div className="mt-0.5 flex items-center gap-2">
+                <h1 className="text-xl font-semibold tracking-tight text-zinc-950">
+                  Members
                 </h1>
-                <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-semibold text-zinc-600">
+                <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-mono text-[11px] font-medium text-zinc-500">
                   {members.length}
                 </span>
               </div>
-              <p className="text-xs text-zinc-500 mt-0.5">
-                Manage participants and access for <span className="font-semibold text-zinc-700">{teamName}</span>
+              <p className="mt-0.5 text-xs text-zinc-500">
+                People with access to{" "}
+                <span className="font-medium text-zinc-700">{teamName}</span>
               </p>
             </div>
           </div>
@@ -216,14 +220,14 @@ export default function MembersView({
               onClick={() => router.push(`/teams/${teamId}/collab`)}
               className="text-zinc-600 border-zinc-200 hover:bg-zinc-50"
             >
-              <MessageSquare className="h-4 w-4 text-zinc-500 mr-1.5" />
-              Open Chat
+              <MessageSquare className="mr-1.5 size-4 text-zinc-500" />
+              Open chat
             </Button>
             <Button
               variant="default"
               size="sm"
               onClick={handleCopy}
-              className="bg-zinc-900 text-white hover:bg-zinc-800"
+              className="bg-brand text-white shadow-sm hover:bg-brand-ink"
             >
               {copied ? (
                 <>
@@ -233,7 +237,7 @@ export default function MembersView({
               ) : (
                 <>
                   <Copy className="h-4 w-4 mr-1.5" />
-                  Invite Link
+                  Invite link
                 </>
               )}
             </Button>
@@ -244,40 +248,40 @@ export default function MembersView({
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
         {/* Quick Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="border-zinc-200/80 shadow-sm bg-white/70 backdrop-blur-sm">
-            <CardContent className="pt-6 flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600">
+          <Card className="bg-white ring-zinc-200/80">
+            <CardContent className="flex items-center gap-4">
+              <div className="flex size-11 items-center justify-center rounded-lg bg-brand-soft text-brand ring-1 ring-brand/10">
                 <Users className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs text-zinc-400 font-medium uppercase tracking-wider">Total Members</p>
-                <h3 className="text-2xl font-bold text-zinc-900 mt-0.5">{members.length}</h3>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">Total members</p>
+                <h3 className="mt-0.5 text-2xl font-semibold tabular-nums text-zinc-950">{members.length}</h3>
                 <p className="text-xs text-zinc-500 mt-0.5">Active in workspace</p>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-zinc-200/80 shadow-sm bg-white/70 backdrop-blur-sm">
-            <CardContent className="pt-6 flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600">
+          <Card className="bg-white ring-zinc-200/80">
+            <CardContent className="flex items-center gap-4">
+              <div className="flex size-11 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
                 <Briefcase className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs text-zinc-400 font-medium uppercase tracking-wider">Active Tasks</p>
-                <h3 className="text-2xl font-bold text-zinc-900 mt-0.5">{totalTasks}</h3>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">Active tasks</p>
+                <h3 className="mt-0.5 text-2xl font-semibold tabular-nums text-zinc-950">{totalTasks}</h3>
                 <p className="text-xs text-zinc-500 mt-0.5">Assigned to team members</p>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-zinc-200/80 shadow-sm bg-white/70 backdrop-blur-sm">
-            <CardContent className="pt-6 flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-100 text-amber-600">
+          <Card className="bg-white ring-zinc-200/80">
+            <CardContent className="flex items-center gap-4">
+              <div className="flex size-11 items-center justify-center rounded-lg bg-amber-50 text-amber-600 ring-1 ring-amber-100">
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs text-zinc-400 font-medium uppercase tracking-wider">Workspace Owner</p>
-                <h3 className="text-lg font-bold text-zinc-900 truncate max-w-[200px] mt-0.5" title={ownerName}>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">Workspace owner</p>
+                <h3 className="mt-0.5 max-w-[200px] truncate text-base font-semibold text-zinc-950" title={ownerName}>
                   {ownerName}
                 </h3>
                 <p className="text-xs text-zinc-500 mt-0.5">Full administrative control</p>
@@ -290,7 +294,7 @@ export default function MembersView({
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Members Roster List */}
           <div className="lg:col-span-2 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/50 backdrop-blur-sm p-4 rounded-xl border border-zinc-200/60 shadow-sm">
+            <div className="flex flex-col justify-between gap-4 rounded-xl border border-zinc-200/80 bg-white p-3 sm:flex-row sm:items-center">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
                 <Input
@@ -301,23 +305,23 @@ export default function MembersView({
                   className="pl-9 h-9 border-zinc-200 bg-white"
                 />
               </div>
-              <span className="text-xs text-zinc-500 shrink-0 select-none self-center">
+              <span className="shrink-0 select-none self-end text-xs text-zinc-500 sm:self-center">
                 Showing {filteredMembers.length} of {members.length}
               </span>
             </div>
 
             {filteredMembers.length === 0 ? (
-              <div className="flex flex-col items-center justify-center p-12 text-center rounded-2xl border border-dashed border-zinc-200 bg-white/40 shadow-inner">
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300/80 bg-white p-12 text-center">
                 <div className="w-12 h-12 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center mb-3">
                   <Users className="h-5 w-5 text-zinc-400" />
                 </div>
                 <h4 className="text-sm font-semibold text-zinc-800">No members found</h4>
-                <p className="text-xs text-zinc-500 max-w-xs mt-1">
-                  Try adjusting your search query or invite new members to join this workspace.
+                <p className="mt-1 max-w-xs text-xs text-zinc-500">
+                  Try another search, or share the invite link to add someone.
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {filteredMembers.map((member) => {
                   const memberName = member.name || member.email.split("@")[0];
                   const isCurrent = member.id === currentUserId;
@@ -345,7 +349,7 @@ export default function MembersView({
 
                   // Gradient color generator
                   const gradients = [
-                    "from-indigo-500 to-purple-600",
+                    "from-brand to-violet-600",
                     "from-emerald-500 to-teal-600",
                     "from-rose-500 to-pink-600",
                     "from-amber-500 to-orange-600",
@@ -359,9 +363,9 @@ export default function MembersView({
                   return (
                     <Card
                       key={member.id}
-                      className="border-zinc-200/80 hover:-translate-y-0.5 hover:shadow-md transition-all duration-300 bg-white/80"
+                      className="bg-white ring-zinc-200/80 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:ring-zinc-300"
                     >
-                      <CardContent className="pt-5 flex flex-col justify-between h-full space-y-4">
+                      <CardContent className="flex flex-col space-y-4">
                         <div className="flex items-start gap-3">
                           <div className="relative shrink-0">
                             {member.avatarUrl ? (
@@ -385,7 +389,7 @@ export default function MembersView({
                                 {memberName}
                               </span>
                               {isCurrent && (
-                                <span className="shrink-0 rounded-full bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 text-xs font-medium text-indigo-600">
+                                <span className="shrink-0 rounded-full bg-brand-soft px-1.5 py-0.5 text-[10px] font-medium text-brand-ink ring-1 ring-brand/10">
                                   You
                                 </span>
                               )}
@@ -400,21 +404,24 @@ export default function MembersView({
                         <div className="flex items-center justify-between border-t border-zinc-100 pt-3 text-xs">
                           <div className="flex items-center gap-1 text-zinc-500">
                             <Briefcase className="h-3.5 w-3.5 text-zinc-400" />
-                            <span>{member.taskCount || 0} assigned tasks</span>
+                            <span>
+                              {member.taskCount || 0} assigned{" "}
+                              {(member.taskCount || 0) === 1 ? "task" : "tasks"}
+                            </span>
                           </div>
                           <div className="flex items-center gap-1">
                             {isOwner ? (
-                              <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 border border-amber-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-amber-700">
+                              <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-amber-700 ring-1 ring-amber-100">
                                 <Shield className="h-2.5 w-2.5" />
                                 Owner
                               </span>
                             ) : isAdmin ? (
-                              <span className="inline-flex items-center gap-0.5 rounded bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-indigo-700">
+                              <span className="inline-flex items-center gap-0.5 rounded-md bg-brand-soft px-1.5 py-0.5 font-mono text-[10px] font-medium text-brand-ink ring-1 ring-brand/10">
                                 <Shield className="h-2.5 w-2.5" />
                                 Admin
                               </span>
                             ) : (
-                              <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-xs font-medium text-zinc-500">
+                              <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-500">
                                 Member
                               </span>
                             )}
@@ -482,7 +489,7 @@ export default function MembersView({
 
           {/* Sidebar Panel */}
           <div className="space-y-6">
-            <Card className="border-zinc-200/80 shadow-sm bg-white/70 backdrop-blur-sm">
+            <Card className="bg-white ring-zinc-200/80">
               <CardHeader className="pb-2">
                 <CardTitle className="text-zinc-800 text-sm font-semibold flex items-center gap-1.5">
                   Invite Coworkers
@@ -497,7 +504,7 @@ export default function MembersView({
                     type="text"
                     readOnly
                     value={inviteLink}
-                    className="h-9 border-zinc-200 text-xs select-all bg-zinc-50/50 text-zinc-600 focus-visible:ring-0"
+                    className="h-9 select-all border-zinc-200 bg-zinc-50/70 text-xs text-zinc-600 focus-visible:border-brand focus-visible:ring-1 focus-visible:ring-brand/25"
                   />
                   <Button
                     variant="outline"
@@ -521,7 +528,7 @@ export default function MembersView({
               </CardContent>
             </Card>
 
-            <Card className="border-zinc-200/80 shadow-sm bg-white/70 backdrop-blur-sm">
+            <Card className="bg-white ring-zinc-200/80">
               <CardHeader className="pb-2">
                 <CardTitle className="text-zinc-800 text-sm font-semibold">Workspace Security</CardTitle>
               </CardHeader>
@@ -531,7 +538,8 @@ export default function MembersView({
                   remove the owner or other admins, and the owner cannot leave.
                 </p>
                 <p>
-                  Members can choose to leave the workspace at any time, which clears their credentials and access logs.
+                  Members can leave at any time, which removes their access to
+                  the workspace&apos;s projects and chat.
                 </p>
               </CardContent>
             </Card>

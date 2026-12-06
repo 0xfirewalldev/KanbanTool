@@ -1,8 +1,6 @@
 "use client";
 
-import { useRef } from "react";
 import { Layers, CheckCircle2, Users2, Activity } from "lucide-react";
-import { gsap, useGSAP, EASE, prefersReducedMotion, showWithoutMotion } from "@/lib/gsap";
 import CountUp from "@/components/animations/CountUp";
 
 interface Props {
@@ -18,118 +16,85 @@ export default function StatsCard({
   completedTasks,
   teamMembers,
 }: Props) {
-  const gridRef = useRef<HTMLDivElement>(null);
+  const totalTasks = openTasks + completedTasks;
+  const completion = totalTasks > 0 ? completedTasks / totalTasks : 0;
 
   const stats = [
     {
-      name: "Active Projects",
+      name: "Active projects",
       value: projects,
-      change: "live count",
-      changeType: "positive",
+      hint: "in your workspace",
       icon: Layers,
-      iconColor: "text-blue-600 bg-blue-50 border-blue-100",
+      tone: "text-blue-600 bg-blue-50 ring-blue-100",
     },
     {
-      name: "Open Tasks",
+      name: "Open tasks",
       value: openTasks,
-      change: "Assigned",
-      changeType: "neutral",
+      hint: "still in progress",
       icon: Activity,
-      iconColor: "text-amber-600 bg-amber-50 border-amber-100",
+      tone: "text-amber-600 bg-amber-50 ring-amber-100",
     },
     {
-      name: "Completed Tasks",
+      name: "Completed",
       value: completedTasks,
-      change: "Total Done",
-      changeType: "positive",
+      hint: "shipped total",
       icon: CheckCircle2,
-      iconColor: "text-emerald-600 bg-emerald-50 border-emerald-100",
+      tone: "text-emerald-600 bg-emerald-50 ring-emerald-100",
     },
     {
-      name: "Team Members",
+      name: "Team members",
       value: teamMembers,
-      change: "across workspaces",
-      changeType: "neutral",
+      hint: "across workspaces",
       icon: Users2,
-      iconColor: "text-indigo-600 bg-indigo-50 border-indigo-100",
+      tone: "text-brand bg-brand-soft ring-brand/15",
     },
   ];
 
-  useGSAP(
-    () => {
-      if (!gridRef.current) return;
-      const cards = gridRef.current.children;
-
-      if (prefersReducedMotion()) {
-        showWithoutMotion(cards);
-        return;
-      }
-
-      gsap.fromTo(
-        cards,
-        { autoAlpha: 0, y: 18, scale: 0.97 },
-        {
-          autoAlpha: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.5,
-          ease: EASE.smooth,
-          stagger: 0.08,
-          clearProps: "transform,opacity,visibility",
-        },
-      );
-    },
-    { scope: gridRef },
-  );
-
-  // Lift cards on hover for a bit more depth than the CSS transition alone gives.
-  const handleEnter = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (prefersReducedMotion()) return;
-    gsap.to(e.currentTarget, { y: -4, duration: 0.25, ease: EASE.smooth });
-  };
-  const handleLeave = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (prefersReducedMotion()) return;
-    gsap.to(e.currentTarget, { y: 0, duration: 0.25, ease: EASE.smooth });
-  };
-
   return (
-    <div
-      ref={gridRef}
-      className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
-    >
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map((stat) => {
         const IconComponent = stat.icon;
         return (
           <div
             key={stat.name}
-            onMouseEnter={handleEnter}
-            onMouseLeave={handleLeave}
-            className="flex flex-col justify-between rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition-colors hover:border-zinc-300 hover:shadow-md"
+            className="group relative flex flex-col gap-4 overflow-hidden rounded-xl border border-zinc-200/80 bg-white p-4 transition-all duration-200 hover:border-zinc-300 hover:shadow-[0_8px_24px_-16px_rgba(16,16,24,0.25)]"
           >
-            <div className="flex items-center justify-between w-full">
-              <span className="text-sm font-medium text-zinc-500">
-                {stat.name}
-              </span>
-              <div
-                className={`p-2 rounded-lg border flex items-center justify-center shrink-0 ${stat.iconColor}`}
-              >
-                <IconComponent aria-hidden="true" className="w-4 h-4" />
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+                  {stat.name}
+                </p>
+                <p className="mt-2 text-3xl font-semibold tracking-tight text-zinc-950 tabular-nums">
+                  <CountUp value={stat.value} />
+                </p>
               </div>
-            </div>
-            <div className="mt-4 flex items-baseline gap-2">
-              <span className="text-2xl font-bold tracking-tight text-zinc-900">
-                <CountUp value={stat.value} />
-              </span>
               <span
-                className={`text-xs font-medium font-mono px-1.5 py-0.5 rounded ${
-                  stat.changeType === "positive"
-                    ? "text-emerald-700 bg-emerald-50"
-                    : "text-zinc-500 bg-zinc-50"
-                }`}
+                className={`flex size-9 shrink-0 items-center justify-center rounded-lg ring-1 ${stat.tone}`}
               >
-                {stat.change}
+                <IconComponent aria-hidden="true" className="size-4" />
               </span>
             </div>
+
+            {stat.name === "Completed" ? (
+              <div className="mt-auto">
+                <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium">
+                  <span className="text-zinc-400">Throughput</span>
+                  <span className="font-mono text-zinc-500 tabular-nums">
+                    {Math.round(completion * 100)}%
+                  </span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
+                  <div
+                    className="h-full rounded-full bg-brand transition-[width] duration-500 ease-out"
+                    style={{
+                      width: `${completion > 0 ? Math.max(completion * 100, 3) : 0}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            ) : (
+              <p className="mt-auto text-xs text-zinc-400">{stat.hint}</p>
+            )}
           </div>
         );
       })}

@@ -252,29 +252,23 @@ export default async function ProjectPage({ params }: PageProps) {
   };
 
   return (
-    <div className="flex flex-col pb-12 bg-white min-h-screen">
-      {/* ── Workflow ─────────────────────────────────────────────── */}
-      <ProjectWorkflow
-        project={projectData}
-        projectId={projectId}
-        teamMembers={teamMembers}
-      />
-
-      {/* ── Project-scoped Kanban board ───────────────────────────── */}
-      <div className="px-4 md:px-8">
-        <div className="flex items-center gap-3 mb-6 pt-2">
-          <div className="h-px flex-1 bg-zinc-100" />
-          <span className="text-xs font-bold uppercase tracking-widest text-zinc-400">
-            Task Board
-          </span>
-          <div className="h-px flex-1 bg-zinc-100" />
-        </div>
-
+    <div className="flex min-h-screen flex-col bg-white pb-12">
+      {/* ── Project-scoped Kanban board — the primary surface ─────── */}
+      <div className="px-4 pt-6 md:px-8">
         <KanbanBoard
           projects={[boardProject]}
           lockedProjectId={projectId}
           currentUser={currentUser}
           userTeams={userTeams}
+        />
+      </div>
+
+      {/* ── Workflow path, below the board ───────────────────────── */}
+      <div className="mt-10 border-t border-zinc-100">
+        <ProjectWorkflow
+          project={projectData}
+          projectId={projectId}
+          teamMembers={teamMembers}
         />
       </div>
     </div>

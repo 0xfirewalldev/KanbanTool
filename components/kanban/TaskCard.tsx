@@ -1,11 +1,38 @@
 "use client";
 
-import { useRef, useEffect } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { AlertTriangle, Calendar, MessageSquare, Paperclip } from "lucide-react";
+import {
+  AlertTriangle,
+  Calendar,
+  MessageSquare,
+  Paperclip,
+  UserRound,
+} from "lucide-react";
 import { type Task, getLabelColor } from "@/lib/types/kanban";
-import { gsap, EASE, prefersReducedMotion } from "@/lib/gsap";
+
+const PRIORITY: Record<string, { label: string; dot: string; chip: string }> = {
+  critical: {
+    label: "Critical",
+    dot: "bg-red-500",
+    chip: "text-red-700 bg-red-50 ring-red-100",
+  },
+  high: {
+    label: "High",
+    dot: "bg-orange-500",
+    chip: "text-orange-700 bg-orange-50 ring-orange-100",
+  },
+  medium: {
+    label: "Medium",
+    dot: "bg-blue-500",
+    chip: "text-blue-700 bg-blue-50 ring-blue-100",
+  },
+  low: {
+    label: "Low",
+    dot: "bg-zinc-400",
+    chip: "text-zinc-600 bg-zinc-50 ring-zinc-200",
+  },
+};
 
 export default function TaskCard({
   task,
@@ -18,117 +45,80 @@ export default function TaskCard({
     useDraggable({ id: task.id, data: { column: task.column } });
 
   const style = { transform: CSS.Translate.toString(transform) };
-  const innerRef = useRef<HTMLDivElement>(null);
 
   const displayName =
     task.assignee?.name ||
     task.assignee?.email?.split("@")[0] ||
     "Unassigned";
-  const initials = displayName
-    .split(/\s+/)
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase() || "UN";
-
-  const priorityConfigs: Record<string, { label: string; badgeClass: string }> =
-    {
-      critical: { label: "Critical", badgeClass: "text-red-755 bg-red-50 border-red-100" },
-      high:     { label: "High",     badgeClass: "text-orange-755 bg-orange-50 border-orange-100" },
-      medium:   { label: "Medium",   badgeClass: "text-blue-700 bg-blue-50 border-blue-100" },
-      low:      { label: "Low",      badgeClass: "text-zinc-600 bg-zinc-50 border-zinc-200" },
-    };
+  const initials =
+    displayName
+      .split(/\s+/)
+      .map((p) => p[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "UN";
 
   const priorityMeta =
-    priorityConfigs[task.priority?.toLowerCase() || "medium"] ||
-    priorityConfigs.medium;
+    PRIORITY[task.priority?.toLowerCase() || "medium"] || PRIORITY.medium;
 
   const isBlocked =
-    task.dependencies &&
-    task.dependencies.length > 0 &&
+    !!task.dependencies?.length &&
     task.dependencies.some((dep) => dep.column !== "completed");
-
-  const handleEnter = () => {
-    if (isDragging || prefersReducedMotion() || !innerRef.current) return;
-    gsap.to(innerRef.current, {
-      y: -3,
-      scale: 1.012,
-      boxShadow: "0 8px 20px -6px rgba(0,0,0,0.12)",
-      duration: 0.2,
-      ease: EASE.smooth,
-    });
-  };
-  const handleLeave = () => {
-    if (isDragging || prefersReducedMotion() || !innerRef.current) return;
-    gsap.to(innerRef.current, {
-      y: 0,
-      scale: 1,
-      boxShadow: "0 1px 2px 0 rgba(0,0,0,0.05)",
-      duration: 0.2,
-      ease: EASE.smooth,
-    });
-  };
-
-  useEffect(() => {
-    if (isDragging && innerRef.current) {
-      gsap.killTweensOf(innerRef.current);
-      gsap.set(innerRef.current, {
-        y: 0,
-        scale: 1,
-        boxShadow: "0 1px 2px 0 rgba(0,0,0,0.05)",
-      });
-    }
-  }, [isDragging]);
 
   return (
     <article
       ref={setNodeRef}
       style={style}
       data-task-card
-      onClick={() => { if (!isDragging) onClick(); }}
-      onMouseEnter={handleEnter}
-      onMouseLeave={handleLeave}
-      className={`group select-none ${isDragging ? "z-10 cursor-grabbing opacity-80" : "cursor-pointer"}`}
+      onClick={() => {
+        if (!isDragging) onClick();
+      }}
+      className={`group select-none ${isDragging ? "z-10 cursor-grabbing opacity-70" : "cursor-grab"}`}
       {...listeners}
       {...attributes}
     >
       <div
-        ref={innerRef}
-        className={`w-full rounded-lg border bg-white p-4 shadow-sm transition-colors ${
+        className={`w-full rounded-lg border bg-white p-3.5 transition-all duration-150 ${
           isBlocked
-            ? "border-l-3 border-l-red-500 border-zinc-200 hover:border-zinc-300"
-            : "border-zinc-200 hover:border-zinc-300"
-        } ${isDragging ? "shadow-lg" : ""}`}
+            ? "border-zinc-200/80 border-l-2 border-l-red-500"
+            : "border-zinc-200/80"
+        } ${
+          isDragging
+            ? "shadow-lg ring-2 ring-brand/25"
+            : "shadow-[0_1px_2px_rgba(16,16,24,0.04)] hover:-translate-y-px hover:border-zinc-300 hover:shadow-[0_8px_20px_-12px_rgba(16,16,24,0.28)]"
+        }`}
       >
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-1.5">
-            <span className="font-mono text-xs font-bold uppercase tracking-wider text-zinc-400">
-              {task.id}
-            </span>
-            {isBlocked && (
-              <span className="inline-flex items-center gap-0.5 rounded-sm bg-red-50 border border-red-100 px-1 py-0.5 text-xs font-bold uppercase tracking-wider text-red-600">
-                <AlertTriangle className="h-2.5 w-2.5" />
-                Blocked
-              </span>
-            )}
-          </div>
-          <span className={`rounded-md border px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider ${priorityMeta.badgeClass}`}>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-400">
+            {task.id}
+          </span>
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ring-1 ${priorityMeta.chip}`}
+          >
+            <span className={`size-1.5 rounded-full ${priorityMeta.dot}`} />
             {priorityMeta.label}
           </span>
         </div>
 
-        <h3 className="mb-2 text-sm font-medium leading-snug text-zinc-800 group-hover:text-zinc-950">
+        <h3 className="text-[13px] font-medium leading-snug text-zinc-800 group-hover:text-zinc-950">
           {task.title}
         </h3>
 
+        {isBlocked && (
+          <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-red-600">
+            <AlertTriangle className="size-3" />
+            Blocked
+          </span>
+        )}
+
         {task.labels && task.labels.length > 0 && (
-          <div className="flex flex-wrap gap-1 mb-3">
-            {task.labels.map((label) => {
+          <div className="mt-2.5 flex flex-wrap gap-1">
+            {task.labels.slice(0, 3).map((label) => {
               const c = getLabelColor(label);
               return (
                 <span
                   key={label}
-                  className={`inline-block rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${c.bg} ${c.text} ${c.border}`}
+                  className={`inline-block rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${c.bg} ${c.text} ${c.border}`}
                 >
                   {label}
                 </span>
@@ -137,30 +127,28 @@ export default function TaskCard({
           </div>
         )}
 
-        <div className="flex items-center justify-between border-t border-zinc-50 pt-2 text-zinc-400">
-          <div className="flex items-center gap-2.5 text-xs font-medium text-zinc-500">
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-zinc-100 pt-2.5">
+          <div className="flex items-center gap-2.5 text-[11px] font-medium text-zinc-400">
             {task.comments > 0 && (
-              <div className="flex items-center gap-1 shrink-0">
-                <MessageSquare aria-hidden="true" className="h-3.5 w-3.5 text-zinc-400" />
-                <span className="font-mono">{task.comments}</span>
-              </div>
+              <span className="inline-flex items-center gap-1">
+                <MessageSquare aria-hidden="true" className="size-3.5" />
+                <span className="font-mono tabular-nums">{task.comments}</span>
+              </span>
             )}
             {task.files > 0 && (
-              <div className="flex items-center gap-1 shrink-0">
-                <Paperclip aria-hidden="true" className="h-3.5 w-3.5 text-zinc-400" />
-                <span className="font-mono">{task.files}</span>
-              </div>
+              <span className="inline-flex items-center gap-1">
+                <Paperclip aria-hidden="true" className="size-3.5" />
+                <span className="font-mono tabular-nums">{task.files}</span>
+              </span>
             )}
             {task.dueDate && (
-              <div className="flex items-center gap-1 text-zinc-500 shrink-0">
-                <Calendar aria-hidden="true" className="h-3.5 w-3.5 text-zinc-400" />
-                <span>
-                  {new Date(task.dueDate).toLocaleDateString([], {
-                    month: "short",
-                    day: "numeric",
-                  })}
-                </span>
-              </div>
+              <span className="inline-flex items-center gap-1">
+                <Calendar aria-hidden="true" className="size-3.5" />
+                {new Date(task.dueDate).toLocaleDateString([], {
+                  month: "short",
+                  day: "numeric",
+                })}
+              </span>
             )}
           </div>
 
@@ -169,16 +157,22 @@ export default function TaskCard({
               <img
                 src={task.assignee.avatarUrl}
                 alt={displayName}
-                className="h-5 w-5 rounded-full object-cover border border-white shadow-xs shrink-0"
+                className="size-5 shrink-0 rounded-full border border-white object-cover ring-1 ring-zinc-200"
               />
             ) : (
-              <div className="flex h-5 w-5 items-center justify-center rounded-full border border-white bg-zinc-950 text-xs font-bold text-white shadow-xs shrink-0">
+              <div
+                title={displayName}
+                className="flex size-5 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-[9px] font-semibold text-white ring-1 ring-white"
+              >
                 {initials}
               </div>
             )
           ) : (
-            <div className="flex h-5 w-5 items-center justify-center rounded-full border border-dashed border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-400 shrink-0">
-              --
+            <div
+              title="Unassigned"
+              className="flex size-5 shrink-0 items-center justify-center rounded-full border border-dashed border-zinc-300 text-zinc-400"
+            >
+              <UserRound className="size-3" />
             </div>
           )}
         </div>

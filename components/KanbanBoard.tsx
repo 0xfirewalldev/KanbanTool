@@ -12,7 +12,7 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { Layers, Plus, Trash2 } from "lucide-react";
+import { Layers, LayoutGrid, Network, Plus, Trash2 } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -221,6 +221,8 @@ export default function KanbanBoard({
     [filteredTasks],
   );
 
+  const activeProject = projectsList.find((p) => p.id === selectedProjectId);
+
   // ── Drag & drop — optimistic with typed revert ─────────────────────────────
   async function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
@@ -373,24 +375,40 @@ export default function KanbanBoard({
   return (
     <section aria-label="Project kanban board" className="w-full">
       {/* ── Header bar ────────────────────────────────────────────────────── */}
-      <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-b border-zinc-200 pb-4">
-        <div className="flex flex-col gap-1.5">
-          <h2 className="text-lg font-semibold tracking-tight text-zinc-950">
-            Project Board & Canvas
-          </h2>
-          <div className="inline-flex self-start items-center rounded-lg bg-zinc-100 p-0.5 border border-zinc-200/50">
-            {(["board", "graph"] as const).map((mode) => (
+      <div className="mb-5 flex flex-col gap-4 border-b border-zinc-200/70 pb-4 xl:flex-row xl:items-end xl:justify-between">
+        <div className="flex flex-col gap-2.5">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+              Project board
+            </p>
+            <h2 className="mt-1 text-lg font-semibold tracking-tight text-zinc-950">
+              {activeProject?.name ?? "Select a project"}
+            </h2>
+            <p className="mt-1 text-xs text-zinc-500">
+              {activeProject
+                ? `${filteredTasks.length} of ${tasks.length} tasks shown`
+                : "Create a project to start planning work"}
+            </p>
+          </div>
+          <div className="inline-flex self-start items-center gap-1 rounded-lg bg-zinc-100 p-1 ring-1 ring-zinc-200/60">
+            {(
+              [
+                { id: "board", label: "Board", icon: LayoutGrid },
+                { id: "graph", label: "Dependencies", icon: Network },
+              ] as const
+            ).map((mode) => (
               <button
-                key={mode}
+                key={mode.id}
                 type="button"
-                onClick={() => setViewMode(mode)}
-                className={`rounded-md px-3 py-1 text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                  viewMode === mode
-                    ? "bg-white text-zinc-950 shadow-2xs"
+                onClick={() => setViewMode(mode.id)}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                  viewMode === mode.id
+                    ? "bg-white text-zinc-950 shadow-[0_1px_2px_rgba(16,16,24,0.08)]"
                     : "text-zinc-500 hover:text-zinc-900"
                 }`}
               >
-                {mode === "board" ? "Board View" : "Dependency Map"}
+                <mode.icon className="size-3.5" />
+                {mode.label}
               </button>
             ))}
           </div>
@@ -423,9 +441,6 @@ export default function KanbanBoard({
                 <>
                   {/* The Radix trigger is a button with its own aria-label, so a
                       <label htmlFor> would point at no form control. */}
-                  <span className="text-xs font-semibold text-zinc-500 whitespace-nowrap">
-                    Active Project:
-                  </span>
                   <Select
                     value={selectedProjectId}
                     onValueChange={setSelectedProjectId}
@@ -451,10 +466,10 @@ export default function KanbanBoard({
                         setIsProjectModalOpen(true);
                       }
                     }}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 hover:text-zinc-950 hover:bg-zinc-50 transition-colors shadow-2xs cursor-pointer"
-                    title="Add new project"
+                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-brand px-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-brand-ink"
                   >
-                    <Plus className="h-4 w-4" />
+                    <Plus className="h-3.5 w-3.5" />
+                    New project
                   </button>
                   <button
                     type="button"
@@ -466,6 +481,7 @@ export default function KanbanBoard({
                       }
                     }}
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 hover:text-red-600 hover:bg-red-50 transition-colors shadow-2xs cursor-pointer"
+                    aria-label="Delete active project"
                     title="Delete active project"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -499,14 +515,16 @@ export default function KanbanBoard({
 
       {/* ── Board / Graph / Empty Workspaces ────────────────────────────────── */}
       {projectsList.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 px-4 border border-dashed border-zinc-200 rounded-2xl bg-zinc-50/50">
-          <Layers className="h-10 w-10 text-zinc-300 mb-3" />
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300/80 bg-white/60 px-4 py-16 text-center">
+          <span className="mb-4 flex size-11 items-center justify-center rounded-xl bg-brand-soft text-brand ring-1 ring-brand/10">
+            <Layers className="size-5" />
+          </span>
           <h3 className="text-sm font-semibold text-zinc-900">
-            No Projects Found
+            No projects yet
           </h3>
-          <p className="text-xs text-zinc-500 mt-1 max-w-sm text-center">
-            Create your first project to start planning, managing tasks, and
-            tracking workflows.
+          <p className="mt-1 max-w-sm text-xs leading-relaxed text-zinc-500">
+            Create your first project to start planning tasks and tracking work
+            with your team.
           </p>
           <button
             type="button"
@@ -517,10 +535,10 @@ export default function KanbanBoard({
                 setIsProjectModalOpen(true);
               }
             }}
-            className="mt-4 flex items-center gap-1.5 px-4 py-2 rounded-lg bg-zinc-950 hover:bg-zinc-800 text-xs font-semibold text-white transition-all shadow-sm cursor-pointer"
+            className="mt-5 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-zinc-950 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-zinc-800"
           >
-            <Plus className="h-4 w-4" />
-            Create New Project
+            <Plus className="h-3.5 w-3.5" />
+            Create project
           </button>
         </div>
       ) : viewMode === "board" ? (
@@ -530,9 +548,9 @@ export default function KanbanBoard({
           onDragEnd={handleDragEnd}
         >
           <div className="overflow-x-auto pb-4 scrollbar-thin">
-            <div className="flex gap-4">
+            <div className="flex gap-3">
               {COLUMNS.map((column) => (
-                <div key={column.id} className="w-72 shrink-0">
+                <div key={column.id} className="w-[280px] shrink-0">
                   <KanbanColumn
                     column={column}
                     tasks={tasksByColumn[column.id]}

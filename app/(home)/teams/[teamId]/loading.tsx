@@ -32,7 +32,7 @@ export default function TeamWorkspaceLoading() {
         </div>
 
         {/* Left aside: roster (desktop/tablet only, matches TeamChat) */}
-        <aside className="w-80 border-r border-zinc-100 bg-zinc-50/30 flex-col p-4 overflow-hidden hidden md:flex">
+        <aside className="w-80 border-r border-zinc-100 bg-[#fbfbfd] flex-col p-4 overflow-hidden hidden md:flex">
           <div className="flex items-center justify-between mb-3 px-1">
             <div className="h-3 w-36 bg-zinc-200 rounded-md" />
             <div className="h-3 w-12 bg-zinc-100 rounded-md" />
@@ -66,10 +66,10 @@ export default function TeamWorkspaceLoading() {
             </div>
             {/* Own bubble */}
             <div className="flex items-start gap-3 flex-row-reverse">
-              <div className="h-8 w-8 bg-indigo-100 rounded-full shrink-0" />
+              <div className="h-8 w-8 bg-brand-soft rounded-full shrink-0" />
               <div className="space-y-2 max-w-[75%] flex flex-col items-end">
                 <div className="h-2.5 w-20 bg-zinc-200 rounded-md" />
-                <div className="h-14 w-72 bg-indigo-50/60 rounded-l-xl rounded-br-xl" />
+                <div className="h-14 w-72 bg-brand-soft/70 rounded-l-xl rounded-br-xl" />
               </div>
             </div>
             {/* Incoming bubble */}
@@ -91,7 +91,7 @@ export default function TeamWorkspaceLoading() {
         </main>
 
         {/* Right aside: tasks (desktop only, matches TeamChat) */}
-        <aside className="w-80 border-l border-zinc-100 bg-zinc-50/30 flex-col p-4 overflow-hidden hidden lg:flex gap-6">
+        <aside className="w-80 border-l border-zinc-100 bg-[#fbfbfd] flex-col p-4 overflow-hidden hidden lg:flex gap-6">
           <div>
             <div className="h-3 w-28 bg-zinc-200 rounded-md mb-3" />
             <div className="space-y-2.5">

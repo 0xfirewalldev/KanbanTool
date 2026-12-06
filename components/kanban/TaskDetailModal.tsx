@@ -351,30 +351,35 @@ export default function TaskDetailModal({
         className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs transition-opacity duration-300"
         onClick={onClose}
       />
-      <div className="relative w-full max-w-3xl rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6 shadow-2xl z-10 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
+      <div className="relative z-10 max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-2xl animate-in fade-in zoom-in-95">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-200 pb-3 mb-4">
-          <span className="font-mono text-xs font-bold uppercase tracking-wider text-zinc-400">
-            {task.id} • Task Inspector
-          </span>
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-zinc-100 bg-white/95 px-4 py-3.5 backdrop-blur sm:px-6">
+          <div className="min-w-0">
+            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-400">
+              {task.id}
+            </p>
+            <h2 className="mt-0.5 truncate text-sm font-semibold text-zinc-950">
+              {title.trim() || "Untitled task"}
+            </h2>
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800 transition-colors cursor-pointer"
+            className="shrink-0 cursor-pointer rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-800"
             aria-label="Close details"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 gap-8 px-4 py-5 sm:px-6 md:grid-cols-2">
           {/* ── LEFT: metadata form ─────────────────────────────────────────── */}
           <form onSubmit={handleSave} className="space-y-4">
             {/* Title */}
             <div>
               <label
                 htmlFor="detail-title"
-                className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2"
+                className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400"
               >
                 Task Title
               </label>
@@ -384,7 +389,7 @@ export default function TaskDetailModal({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-zinc-950 focus:outline-hidden focus:ring-1 focus:ring-zinc-950"
+                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand/25"
               />
             </div>
 
@@ -393,7 +398,7 @@ export default function TaskDetailModal({
               <div>
                 <label
                   htmlFor="detail-column"
-                  className="block text-xs font-bold text-zinc-455 uppercase tracking-wider mb-2"
+                  className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400"
                 >
                   Status
                 </label>
@@ -402,7 +407,7 @@ export default function TaskDetailModal({
                   onValueChange={(value) => setColumn(value as ColumnId)}
                   aria-label="Task status"
                 >
-                  <SelectTrigger className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 focus:border-zinc-950 focus:outline-hidden focus:ring-1 focus:ring-zinc-950 cursor-pointer text-left">
+                  <SelectTrigger className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand/25 cursor-pointer text-left">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -417,7 +422,7 @@ export default function TaskDetailModal({
               <div>
                 <label
                   htmlFor="detail-assignee"
-                  className="block text-xs font-bold text-zinc-455 uppercase tracking-wider mb-2"
+                  className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400"
                 >
                   Assignee
                 </label>
@@ -428,7 +433,7 @@ export default function TaskDetailModal({
                   }
                   aria-label="Assignee"
                 >
-                  <SelectTrigger className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 focus:border-zinc-950 focus:outline-hidden focus:ring-1 focus:ring-zinc-950 cursor-pointer text-left">
+                  <SelectTrigger className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand/25 cursor-pointer text-left">
                     <SelectValue placeholder="Unassigned" />
                   </SelectTrigger>
                   <SelectContent>
@@ -448,7 +453,7 @@ export default function TaskDetailModal({
               <div>
                 <label
                   htmlFor="detail-priority"
-                  className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2"
+                  className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400"
                 >
                   Priority
                 </label>
@@ -457,7 +462,7 @@ export default function TaskDetailModal({
                   onValueChange={setPriority}
                   aria-label="Priority"
                 >
-                  <SelectTrigger className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 focus:border-zinc-950 focus:outline-hidden focus:ring-1 focus:ring-zinc-950 cursor-pointer text-left">
+                  <SelectTrigger className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand/25 cursor-pointer text-left">
                     <SelectValue placeholder="Select priority" />
                   </SelectTrigger>
                   <SelectContent>
@@ -471,7 +476,7 @@ export default function TaskDetailModal({
               <div>
                 <label
                   htmlFor="detail-duedate"
-                  className="block text-xs font-bold text-zinc-455 uppercase tracking-wider mb-2"
+                  className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400"
                 >
                   Due Date
                 </label>
@@ -479,7 +484,7 @@ export default function TaskDetailModal({
                   <button
                     type="button"
                     onClick={() => setShowDueDatePicker((prev) => !prev)}
-                    className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-left text-sm text-zinc-900 focus:border-zinc-950 focus:outline-hidden focus:ring-1 focus:ring-zinc-950 cursor-pointer"
+                    className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-left text-sm text-zinc-900 focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand/25 cursor-pointer"
                     aria-label="Select due date"
                   >
                     {dueDate
@@ -491,7 +496,7 @@ export default function TaskDetailModal({
                       : "Select due date"}
                   </button>
                   {showDueDatePicker && (
-                    <div className="absolute left-0 top-full z-50 mt-2 w-full rounded-2xl border border-zinc-200 bg-white p-3 shadow-xl">
+                    <div className="absolute left-0 top-full z-50 mt-2 w-full rounded-lg border border-zinc-200 bg-white p-3 shadow-lg">
                       <Calendar
                         mode="single"
                         selected={dueDate ? new Date(dueDate) : undefined}
@@ -510,7 +515,7 @@ export default function TaskDetailModal({
 
             {/* Labels */}
             <div>
-              <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">
+              <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
                 Labels
               </label>
               {labels.length > 0 && (
@@ -550,7 +555,7 @@ export default function TaskDetailModal({
                     }
                   }}
                   placeholder="Add label, press Enter…"
-                  className="flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-hidden focus:ring-1 focus:ring-zinc-950"
+                  className="flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand/25"
                 />
                 <button
                   type="button"
@@ -565,8 +570,8 @@ export default function TaskDetailModal({
 
             {/* Dependencies */}
             <div className="border-t border-zinc-100 pt-4 flex flex-col gap-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-                <Link2 className="w-3.5 h-3.5 text-zinc-500" />
+              <h4 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+                <Link2 className="w-3.5 h-3.5 text-zinc-400" />
                 Blocked By ({selectedTask.dependencies?.length || 0})
               </h4>
 
@@ -606,7 +611,7 @@ export default function TaskDetailModal({
                   })}
                 </div>
               ) : (
-                <p className="text-xs text-zinc-400 italic bg-zinc-50 border border-dashed rounded-lg p-2.5 text-center font-sans">
+                <p className="text-xs text-zinc-400 italic bg-zinc-50 border border-dashed rounded-lg p-2.5 text-center">
                   No blockers. This task can run freely!
                 </p>
               )}
@@ -620,7 +625,7 @@ export default function TaskDetailModal({
                     }
                     aria-label="Choose task blocker"
                   >
-                    <SelectTrigger className="flex-1 h-10 rounded-lg border border-zinc-200 bg-white px-3 text-left text-xs text-zinc-800 focus:border-zinc-950 focus:outline-hidden cursor-pointer">
+                    <SelectTrigger className="h-10 flex-1 cursor-pointer rounded-lg border border-zinc-200 bg-white px-3 text-left text-xs text-zinc-800 focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand/25">
                       <SelectValue placeholder="Choose task blocker..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -638,40 +643,40 @@ export default function TaskDetailModal({
                     type="button"
                     onClick={handleAddDependency}
                     disabled={isLinking || !blockerId}
-                    className="rounded-lg bg-zinc-950 px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50 transition-colors cursor-pointer"
+                    className="cursor-pointer rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-brand-ink disabled:opacity-50"
                   >
-                    {isLinking ? "Linking..." : "Link Blocker"}
+                    {isLinking ? "Linking..." : "Link blocker"}
                   </button>
                 </div>
               ) : (
-                <p className="text-xs text-zinc-400 italic font-sans">
+                <p className="text-xs text-zinc-400 italic">
                   No other active tasks available as blockers.
                 </p>
               )}
             </div>
 
             {/* Actions footer */}
-            <div className="flex items-center justify-between pt-6 border-t border-zinc-200 mt-6">
+            <div className="mt-6 flex flex-col-reverse gap-2 border-t border-zinc-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
               <button
                 type="button"
                 onClick={handleDelete}
-                className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-100 hover:text-red-700 transition-colors cursor-pointer"
+                className="cursor-pointer rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-100 hover:text-red-700"
               >
-                Delete Task
+                Delete task
               </button>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-lg border border-zinc-200 bg-white px-4 py-2 text-xs font-semibold text-zinc-600 hover:text-zinc-950 hover:bg-zinc-50 transition-colors cursor-pointer"
+                  className="flex-1 cursor-pointer rounded-lg border border-zinc-200 bg-white px-4 py-2 text-xs font-semibold text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-950 sm:flex-none"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-zinc-950 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+                  className="flex-1 cursor-pointer rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-brand-ink sm:flex-none"
                 >
-                  Save Changes
+                  Save
                 </button>
               </div>
             </div>
@@ -681,7 +686,7 @@ export default function TaskDetailModal({
           <div className="flex flex-col gap-6 md:border-l md:border-zinc-100 md:pl-6 pt-6 md:pt-0">
             {/* Comments */}
             <div className="flex flex-col flex-1">
-              <h3 className="text-xs font-bold text-zinc-800 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+              <h3 className="mb-3 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
                 <MessageSquare className="w-3.5 h-3.5 text-zinc-400" />
                 Comments ({comments.length})
               </h3>
@@ -692,12 +697,12 @@ export default function TaskDetailModal({
                 </div>
               ) : comments.length === 0 ? (
                 <div className="text-center py-6 border border-dashed border-zinc-200 rounded-xl bg-zinc-50/50 mb-3">
-                  <p className="text-xs text-zinc-400 font-sans italic">
+                  <p className="text-xs text-zinc-400 italic">
                     No discussions yet. Start the conversation!
                   </p>
                 </div>
               ) : (
-                <div className="space-y-3.5 max-h-48 overflow-y-auto pr-1 mb-3 scrollbar-thin">
+                <div className="mb-3 space-y-3.5">
                   {comments.map((comment) => {
                     const authorName =
                       comment.author?.name ||
@@ -721,7 +726,7 @@ export default function TaskDetailModal({
                     return (
                       <div
                         key={comment.id}
-                        className="flex gap-2.5 items-start p-2.5 rounded-lg bg-zinc-50 border border-zinc-100 text-xs"
+                        className="flex items-start gap-2.5 rounded-lg border border-zinc-100 bg-zinc-50/70 p-2.5 text-xs"
                       >
                         {comment.author?.avatarUrl ? (
                           <img
@@ -730,7 +735,7 @@ export default function TaskDetailModal({
                             className="w-6 h-6 rounded-full object-cover shrink-0"
                           />
                         ) : (
-                          <div className="w-6 h-6 rounded-full bg-zinc-950 text-white flex items-center justify-center text-xs font-bold shrink-0">
+                          <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-[10px] font-semibold text-white">
                             {initials}
                           </div>
                         )}
@@ -743,7 +748,7 @@ export default function TaskDetailModal({
                               {timeStr}
                             </span>
                           </div>
-                          <p className="text-zinc-600 font-sans leading-relaxed break-words whitespace-pre-wrap">
+                          <p className="text-zinc-600 leading-relaxed break-words whitespace-pre-wrap">
                             {comment.text}
                           </p>
                         </div>
@@ -770,12 +775,12 @@ export default function TaskDetailModal({
                   placeholder="Add a comment..."
                   value={newCommentText}
                   onChange={(e) => setNewCommentText(e.target.value)}
-                  className="flex-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-hidden focus:ring-1 focus:ring-zinc-950 resize-none max-h-20"
+                  className="flex-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand/25 resize-none max-h-20"
                 />
                 <button
                   type="submit"
                   disabled={!newCommentText.trim()}
-                  className="px-3 rounded-lg bg-zinc-950 hover:bg-zinc-800 disabled:opacity-50 text-white flex items-center justify-center transition-colors cursor-pointer"
+                  className="flex cursor-pointer items-center justify-center rounded-lg bg-brand px-3 text-white shadow-sm transition-colors hover:bg-brand-ink disabled:opacity-50"
                   title="Post comment"
                 >
                   <Send className="w-3.5 h-3.5" />
@@ -785,19 +790,19 @@ export default function TaskDetailModal({
 
             {/* Attachments */}
             <div className="border-t border-zinc-100 pt-5">
-              <h3 className="text-xs font-bold text-zinc-800 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+              <h3 className="mb-3 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
                 <Paperclip className="w-3.5 h-3.5 text-zinc-400" />
                 Attachments ({attachments.length})
               </h3>
 
               {attachments.length === 0 ? (
                 <div className="text-center py-4 border border-dashed border-zinc-200 rounded-xl bg-zinc-50/50 mb-3">
-                  <p className="text-xs text-zinc-400 font-sans italic">
+                  <p className="text-xs text-zinc-400 italic">
                     No files attached to this task.
                   </p>
                 </div>
               ) : (
-                <div className="space-y-2 max-h-36 overflow-y-auto pr-1 mb-3 scrollbar-thin">
+                <div className="mb-3 space-y-2">
                   {attachments.map((attachment) => {
                     const uploaderName =
                       attachment.user?.name ||
@@ -854,7 +859,7 @@ export default function TaskDetailModal({
               )}
 
               <label
-                className={`w-full flex items-center justify-center gap-1.5 py-2 rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 hover:bg-zinc-100/60 text-zinc-600 hover:text-zinc-900 text-xs font-semibold transition-all ${isUploadingFile ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
+                className={`flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-200 bg-zinc-50/50 py-2 text-xs font-semibold text-zinc-600 transition-all hover:border-brand/30 hover:bg-brand-soft/50 hover:text-brand-ink ${isUploadingFile ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
               >
                 {isUploadingFile ? (
                   <>
@@ -864,7 +869,7 @@ export default function TaskDetailModal({
                 ) : (
                   <>
                     <Paperclip className="w-3.5 h-3.5" />
-                    <span>Attach File</span>
+                    <span>Attach file</span>
                   </>
                 )}
                 <input

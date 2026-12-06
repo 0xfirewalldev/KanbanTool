@@ -25,7 +25,7 @@ export default async function TeamsPage({ searchParams }: PageProps) {
   }
 
   return (
-    <section className="flex min-h-[calc(100vh-56px)] md:min-h-screen items-center justify-center bg-zinc-50/50 px-4 py-12">
+    <section className="flex min-h-[calc(100vh-56px)] md:min-h-screen items-center justify-center bg-background px-4 py-12">
       <CreateWorkspace />
     </section>
   );

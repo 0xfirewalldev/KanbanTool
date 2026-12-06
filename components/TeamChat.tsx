@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
-import { Send, UserPlus, Users, Plus } from "lucide-react";
+import { Send, UserPlus, Users, Plus, MessageSquare } from "lucide-react";
 import { sendMessage, getMessages } from "@/app/actions/chat";
 import { pingPresence, getTeamPresence } from "@/app/actions/presence";
 import TeamSwitcher from "./TeamSwitcher";
@@ -83,11 +83,17 @@ export default function TeamChat({
   const activeTasks = teamTasks.filter((t) =>
     ["in-progress", "review"].includes(t.column?.toLowerCase())
   );
+  const activeTaskIds = new Set(activeTasks.map((t) => t.id));
+  // A task already listed under active work is not repeated under attention.
   const stuckTasks = teamTasks.filter(
     (t) =>
       ["critical", "high"].includes(t.priority?.toLowerCase()) &&
-      t.column?.toLowerCase() !== "completed"
+      t.column?.toLowerCase() !== "completed" &&
+      !activeTaskIds.has(t.id)
   );
+
+  const onlineCount = allProfiles.filter((p) => onlineUsers[p.id]).length;
+  const onlineDot = onlineCount > 0 ? "bg-emerald-500" : "bg-zinc-300";
 
   const chatEndRef = useRef<HTMLDivElement>(null);
 
@@ -218,19 +224,22 @@ export default function TeamChat({
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-3.5rem)] md:h-[calc(100vh-2px)] w-full font-sans bg-white">
+    <div className="flex h-[calc(100vh-3.5rem)] w-full flex-col bg-white md:h-[calc(100vh-2px)]">
       {/* Header */}
       <header className="flex flex-col gap-3 px-4 py-4 border-b border-zinc-100 sm:px-6 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-lg font-bold tracking-tight text-zinc-900 flex items-center gap-2 sm:text-xl">
-              <Users className="w-5 h-5 text-zinc-500 shrink-0" />
-              <span>Team Collaboration</span>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+            Workspace
+          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <h1 className="truncate text-lg font-semibold tracking-tight text-zinc-950 sm:text-xl">
+              {teamName}
             </h1>
-            <TeamSwitcher currentTeamId={teamId} teams={userTeams} />
+            <TeamSwitcher currentTeamId={teamId} teams={userTeams} compact />
           </div>
-          <p className="text-xs text-zinc-500 mt-1 leading-relaxed">
-            Real-time chat and roster directory for workspace developers in {teamName}.
+          <p className="mt-1 flex items-center gap-1.5 text-xs text-zinc-500">
+            <span className={`inline-block size-1.5 rounded-full ${onlineDot}`} />
+            Team chat, roster and live task activity.
           </p>
         </div>
 
@@ -241,7 +250,7 @@ export default function TeamChat({
             className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-zinc-700 hover:text-zinc-950 bg-white border border-zinc-200 hover:border-zinc-300 rounded-lg shadow-sm transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>New Workspace</span>
+            <span>New workspace</span>
           </button>
           <button
             type="button"
@@ -254,10 +263,10 @@ export default function TeamChat({
                 type: "success",
               });
             }}
-            className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-zinc-950 hover:bg-zinc-800 rounded-lg shadow-sm transition-colors cursor-pointer"
+            className="flex cursor-pointer items-center gap-2 rounded-lg bg-brand px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-brand-ink"
           >
             <UserPlus className="w-3.5 h-3.5" />
-            <span>Invite Member</span>
+            <span>Invite member</span>
           </button>
         </div>
       </header>
@@ -272,22 +281,20 @@ export default function TeamChat({
             className="flex items-center gap-1.5 text-xs font-semibold text-zinc-600 hover:text-zinc-900 transition-colors cursor-pointer"
           >
             <Users className="w-3.5 h-3.5" />
-            <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            <span className="text-zinc-700">
-              {allProfiles.filter((p) => onlineUsers[p.id]).length} online
-            </span>
+            <span className={`inline-block size-1.5 rounded-full ${onlineDot}`} />
+            <span className="text-zinc-700">{onlineCount} online</span>
           </button>
         </div>
 
         {/* Left Sidebar: Directory Roster (desktop) */}
-        <aside className="w-80 border-r border-zinc-100 bg-zinc-50/30 flex-col p-4 overflow-y-auto hidden md:flex">
-          <div className="flex items-center justify-between mb-3 px-1">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-              Workspace Directory ({allProfiles.filter((p) => onlineUsers[p.id]).length} online)
+        <aside className="hidden w-80 flex-col overflow-y-auto border-r border-zinc-100 bg-[#fbfbfd] p-4 md:flex">
+          <div className="mb-3 flex items-center justify-between px-1">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+              Directory ({onlineCount} online)
             </h2>
             <button
               onClick={() => router.push(`/teams/${teamId}/members`)}
-              className="text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors hover:underline cursor-pointer"
+              className="cursor-pointer text-[11px] font-semibold text-brand transition-colors hover:text-brand-ink"
             >
               Manage
             </button>
@@ -306,7 +313,7 @@ export default function TeamChat({
               return (
                 <div
                   key={member.id}
-                  className="flex items-center justify-between p-2.5 rounded-lg border border-transparent bg-white hover:border-zinc-200 shadow-sm transition-all"
+                  className="flex items-center justify-between rounded-lg border border-transparent bg-white p-2.5 shadow-[0_1px_2px_rgba(16,16,24,0.04)] transition-all hover:border-zinc-200"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="relative shrink-0">
@@ -317,7 +324,7 @@ export default function TeamChat({
                           className="w-8 h-8 rounded-full object-cover border border-zinc-100"
                         />
                       ) : (
-                        <div className="w-8 h-8 rounded-full bg-zinc-950 text-white flex items-center justify-center text-xs font-semibold">
+                        <div className="flex size-8 items-center justify-center rounded-full bg-zinc-900 text-xs font-semibold text-white">
                           {memberInitials}
                         </div>
                       )}
@@ -332,9 +339,11 @@ export default function TeamChat({
                       </span>
                     </div>
                   </div>
-                  <span className="text-xs font-mono font-medium px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500">
-                    {member.id === currentUser?.id ? "You" : "Member"}
-                  </span>
+                  {member.id === currentUser?.id && (
+                    <span className="rounded-md bg-brand-soft px-1.5 py-0.5 font-mono text-[10px] font-medium text-brand-ink">
+                      You
+                    </span>
+                  )}
                 </div>
               );
             })}
@@ -346,7 +355,21 @@ export default function TeamChat({
 
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 flex flex-col gap-3">
+          <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4 sm:px-6">
+            {messages.length === 0 && (
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
+                <span className="flex size-11 items-center justify-center rounded-xl bg-brand-soft text-brand ring-1 ring-brand/10">
+                  <MessageSquare />
+                </span>
+                <p className="text-sm font-medium text-zinc-700">
+                  No messages yet
+                </p>
+                <p className="max-w-xs text-xs text-zinc-500">
+                  Say hello to {teamName} — messages are visible to everyone in
+                  this workspace.
+                </p>
+              </div>
+            )}
             {messages.map((msg) => {
               const isOwn = msg.sender.id === currentUser?.id;
               const senderName =
@@ -372,7 +395,7 @@ export default function TeamChat({
                     className="w-8 h-8 rounded-full object-cover border border-zinc-200 shrink-0"
                   />
                 ) : (
-                  <div className="w-8 h-8 rounded-full bg-zinc-950 text-white flex items-center justify-center text-xs font-bold shrink-0 border border-zinc-200">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-zinc-900 text-xs font-semibold text-white">
                     {senderInitials}
                   </div>
                 );
@@ -406,8 +429,8 @@ export default function TeamChat({
                     <p
                       className={`text-sm leading-relaxed px-3.5 py-2.5 ${
                         isOwn
-                          ? "bg-zinc-950 text-white rounded-2xl rounded-br-sm"
-                          : "bg-zinc-100 text-zinc-800 rounded-2xl rounded-bl-sm border border-zinc-200"
+                          ? "bg-brand text-white rounded-2xl rounded-br-sm shadow-sm"
+                          : "bg-white text-zinc-800 rounded-2xl rounded-bl-sm border border-zinc-200/80 shadow-[0_1px_2px_rgba(16,16,24,0.04)]"
                       }`}
                     >
                       {msg.text}
@@ -430,13 +453,13 @@ export default function TeamChat({
                   type="text"
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
-                  placeholder={`Message ${teamName} sync channel...`}
-                  className="w-full h-11 pl-4 pr-12 rounded-xl border border-zinc-200 bg-white text-sm text-zinc-900 placeholder-zinc-400 focus:outline-hidden focus:border-zinc-950 focus:ring-1 focus:ring-zinc-950 transition-all"
+                  placeholder={`Message ${teamName}...`}
+                  className="h-11 w-full rounded-xl border border-zinc-200 bg-white pl-4 pr-12 text-sm text-zinc-900 transition-all placeholder:text-zinc-400 focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand/25"
                 />
                 <button
                   type="submit"
                   disabled={!inputText.trim() || isSending}
-                  className="absolute right-2 p-1.5 rounded-lg bg-zinc-950 text-white hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  className="absolute right-2 cursor-pointer rounded-lg bg-brand p-1.5 text-white transition-colors hover:bg-brand-ink disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Send className="w-4 h-4" />
                 </button>
@@ -450,18 +473,18 @@ export default function TeamChat({
         </main>
 
         {/* Right Sidebar: Task Activity (desktop) */}
-        <aside className="w-80 border-l border-zinc-100 bg-zinc-50/30 flex-col p-4 overflow-y-auto hidden lg:flex">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-4 px-1">
-            Workspace Task Activity
+        <aside className="hidden w-80 flex-col overflow-y-auto border-l border-zinc-100 bg-[#fbfbfd] p-4 lg:flex">
+          <h2 className="mb-4 px-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+            Task activity
           </h2>
 
           <div className="space-y-6">
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-blue-600 mb-2 px-1 flex items-center justify-between">
-                <span>Active Work ({activeTasks.length})</span>
+              <h3 className="mb-2 flex items-center justify-between px-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-brand">
+                <span>Active work ({activeTasks.length})</span>
               </h3>
               {activeTasks.length === 0 ? (
-                <p className="text-xs text-zinc-400 px-1 py-2 italic font-sans">
+                <p className="text-xs text-zinc-400 px-1 py-2 italic">
                   No tasks currently in progress.
                 </p>
               ) : (
@@ -469,24 +492,22 @@ export default function TeamChat({
                   {activeTasks.map((task) => (
                     <div
                       key={task.id}
-                      className="p-3 bg-white border border-zinc-200 rounded-lg shadow-2xs hover:border-zinc-300 transition-all"
+                      className="rounded-lg border border-zinc-200/80 bg-white p-3 transition-all hover:border-zinc-300"
                     >
                       <div className="flex justify-between items-start mb-1 gap-2">
-                        <span className="font-mono text-xs font-bold text-zinc-400">
+                        <span className="font-mono text-[10px] font-medium text-zinc-400">
                           {task.id}
                         </span>
-                        <span className="rounded bg-blue-50 text-blue-700 px-1 py-0.5 text-xs font-bold uppercase font-mono">
-                          {task.column}
+                        <span className="rounded-md bg-brand-soft px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase text-brand-ink">
+                          {task.column.replace("-", " ")}
                         </span>
                       </div>
                       <h4 className="text-xs font-medium text-zinc-800 leading-snug line-clamp-2">
                         {task.title}
                       </h4>
-                      <div className="mt-2 flex justify-between items-center text-xs text-zinc-400 font-sans">
-                        <span>
-                          Owner: {task.assignee?.name || "Unassigned"}
-                        </span>
-                      </div>
+                                              <div className="mt-2 text-[11px] text-zinc-500">
+                          {task.assignee?.name || "Unassigned"}
+                        </div>
                     </div>
                   ))}
                 </div>
@@ -494,11 +515,11 @@ export default function TeamChat({
             </div>
 
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-amber-600 mb-2 px-1 flex items-center justify-between">
-                <span>Blocked / High Priority ({stuckTasks.length})</span>
+              <h3 className="mb-2 flex items-center justify-between px-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-amber-600">
+                <span>Needs attention ({stuckTasks.length})</span>
               </h3>
               {stuckTasks.length === 0 ? (
-                <p className="text-xs text-zinc-400 px-1 py-2 italic font-sans">
+                <p className="text-xs text-zinc-400 px-1 py-2 italic">
                   No blocked or high priority work.
                 </p>
               ) : (
@@ -509,14 +530,14 @@ export default function TeamChat({
                     return (
                       <div
                         key={task.id}
-                        className="p-3 bg-white border border-zinc-200 rounded-lg shadow-2xs hover:border-zinc-300 transition-all"
+                        className="rounded-lg border border-zinc-200/80 bg-white p-3 transition-all hover:border-zinc-300"
                       >
-                        <div className="flex justify-between items-start mb-1 gap-2">
-                          <span className="font-mono text-xs font-bold text-zinc-400">
+                        <div className="mb-1 flex items-start justify-between gap-2">
+                          <span className="font-mono text-[10px] font-medium text-zinc-400">
                             {task.id}
                           </span>
                           <span
-                            className={`rounded px-1 py-0.5 text-xs font-bold uppercase font-mono ${
+                            className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase ${
                               isCritical
                                 ? "bg-red-50 text-red-700"
                                 : "bg-amber-50 text-amber-700"
@@ -528,7 +549,7 @@ export default function TeamChat({
                         <h4 className="text-xs font-medium text-zinc-800 leading-snug line-clamp-2">
                           {task.title}
                         </h4>
-                        <div className="mt-2 flex justify-between items-center text-xs text-zinc-455 font-sans">
+                        <div className="mt-2 flex items-center justify-between text-[11px] text-zinc-500">
                           <span>
                             Owner: {task.assignee?.name || "Unassigned"}
                           </span>

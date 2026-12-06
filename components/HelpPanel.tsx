@@ -4,7 +4,6 @@ import { useState, useEffect, useRef } from "react";
 import {
   HelpCircle,
   X,
-  Keyboard,
   BookOpen,
   Zap,
   ChevronRight,
@@ -19,17 +18,9 @@ import { Button } from "@/components/ui/button";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
-type Section = "overview" | "shortcuts" | "faq";
+type Section = "overview" | "faq";
 
 // ── Data ─────────────────────────────────────────────────────────────────────
-
-const SHORTCUTS = [
-  { keys: ["N"], label: "New project" },
-  { keys: ["T"], label: "New task" },
-  { keys: ["/"], label: "Focus search" },
-  { keys: ["Esc"], label: "Close modal / panel" },
-  { keys: ["Ctrl", "K"], label: "Command palette (coming soon)" },
-];
 
 const FEATURES = [
   {
@@ -41,14 +32,14 @@ const FEATURES = [
   {
     icon: KanbanSquare,
     title: "Kanban Board",
-    desc: "Drag tasks across custom workflow stages. Filter by assignee, priority, or due date.",
+    desc: "Drag tasks across the five board stages. Filter by priority, assignee or label.",
     href: null,
   },
   {
     icon: Users,
     title: "Teams & Workspaces",
     desc: "Create teams, invite members via link, and collaborate across projects.",
-    href: "/home/teams",
+    href: "/teams",
   },
   {
     icon: Bell,
@@ -60,7 +51,7 @@ const FEATURES = [
     icon: Settings,
     title: "Settings",
     desc: "Update your profile, name, avatar, and account preferences.",
-    href: "/home/settings",
+    href: "/settings",
   },
 ];
 
@@ -79,7 +70,7 @@ const FAQ = [
   },
   {
     q: "How do workflow stages work?",
-    a: "Each project has its own custom stages (e.g. Backlog → In Progress → Review → Done). You can configure them per project.",
+    a: "Every project uses the same five stages: Backlog → Todo → In Progress → Review → Completed. Dragging a card updates its status.",
   },
   {
     q: "Where do I change my avatar?",
@@ -88,14 +79,6 @@ const FAQ = [
 ];
 
 // ── Sub-components ────────────────────────────────────────────────────────────
-
-function Kbd({ children }: { children: string }) {
-  return (
-    <kbd className="inline-flex h-6 min-w-[24px] items-center justify-center rounded border border-zinc-200 bg-zinc-100 px-1.5 font-mono text-xs font-semibold text-zinc-700 shadow-sm">
-      {children}
-    </kbd>
-  );
-}
 
 function NavBtn({
   active,
@@ -203,9 +186,6 @@ export default function HelpPanel() {
           <NavBtn active={section === "overview"} onClick={() => setSection("overview")}>
             <BookOpen className="h-3.5 w-3.5" /> Overview
           </NavBtn>
-          <NavBtn active={section === "shortcuts"} onClick={() => setSection("shortcuts")}>
-            <Keyboard className="h-3.5 w-3.5" /> Shortcuts
-          </NavBtn>
           <NavBtn active={section === "faq"} onClick={() => setSection("faq")}>
             <Zap className="h-3.5 w-3.5" /> FAQ
           </NavBtn>
@@ -248,40 +228,6 @@ export default function HelpPanel() {
             </div>
           )}
 
-          {/* ── Shortcuts ── */}
-          {section === "shortcuts" && (
-            <div className="flex flex-col gap-3">
-              <p className="text-xs text-zinc-400 font-medium uppercase tracking-widest mb-1">
-                Keyboard Shortcuts
-              </p>
-              <div className="rounded-xl border border-zinc-100 bg-zinc-50 overflow-hidden">
-                {SHORTCUTS.map(({ keys, label }, i) => (
-                  <div
-                    key={label}
-                    className={`flex items-center justify-between px-4 py-3 ${
-                      i < SHORTCUTS.length - 1 ? "border-b border-zinc-100" : ""
-                    }`}
-                  >
-                    <span className="text-sm text-zinc-700">{label}</span>
-                    <div className="flex items-center gap-1">
-                      {keys.map((k, ki) => (
-                        <span key={k} className="flex items-center gap-1">
-                          <Kbd>{k}</Kbd>
-                          {ki < keys.length - 1 && (
-                            <span className="text-xs text-zinc-400">+</span>
-                          )}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <p className="text-xs text-zinc-400 mt-2 text-center">
-                More shortcuts coming with the command palette.
-              </p>
-            </div>
-          )}
-
           {/* ── FAQ ── */}
           {section === "faq" && (
             <div className="flex flex-col gap-2.5">
@@ -312,7 +258,7 @@ function FAQItem({ question, answer }: { question: string; answer: string }) {
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="rounded-xl border border-zinc-100 bg-zinc-50 overflow-hidden">
+    <div className="overflow-hidden rounded-xl border border-zinc-100 bg-zinc-50">
       <button
         type="button"
         onClick={() => setExpanded((p) => !p)}

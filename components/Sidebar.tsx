@@ -110,8 +110,8 @@ export default function Sidebar({
     string | null
   >(null);
 
-  const displayName = user?.name || user?.email?.split("@")[0] || "Michael";
-  const displayEmail = user?.email || "dev@vertexcanvas.com";
+  const displayName = user?.name || user?.email?.split("@")[0] || "Guest";
+  const displayEmail = user?.email || "Not signed in";
 
   // Calculate initials
   const initials =
@@ -120,7 +120,7 @@ export default function Sidebar({
       .map((part) => part[0])
       .join("")
       .slice(0, 2)
-      .toUpperCase() || "ME";
+      .toUpperCase() || "G";
 
   // Sync projects state if initialProjects changes (handled in render synchronization)
 
@@ -322,7 +322,7 @@ export default function Sidebar({
                       }}
                       className={
                         isActive
-                          ? `flex items-center rounded-lg bg-zinc-950 text-sm font-medium text-white shadow-sm transition-colors ${
+                          ? `flex items-center rounded-lg bg-brand-soft text-sm font-semibold text-brand-ink ring-1 ring-brand/10 transition-colors ${
                               isCollapsed
                                 ? "h-10 w-10 justify-center p-0 mx-auto"
                                 : "w-full gap-3 px-3 py-2.5"
@@ -404,7 +404,7 @@ export default function Sidebar({
                         href={href}
                         className={
                           isActive
-                            ? `mt-1 flex items-center rounded-lg bg-zinc-950 text-sm font-medium text-white shadow-sm transition-colors ${
+                            ? `mt-1 flex items-center rounded-lg bg-brand-soft text-sm font-semibold text-brand-ink ring-1 ring-brand/10 transition-colors ${
                                 isCollapsed
                                   ? "h-9 w-9 justify-center p-0 mx-auto"
                                   : "w-full gap-3 px-3 py-2"
@@ -419,7 +419,7 @@ export default function Sidebar({
                         <FolderGit2
                           className={
                             isActive
-                              ? "h-4 w-4 shrink-0 text-white"
+                              ? "h-4 w-4 shrink-0 text-brand"
                               : "h-4 w-4 shrink-0 text-zinc-400"
                           }
                         />
@@ -586,7 +586,7 @@ export default function Sidebar({
                       }}
                       className={
                         isActive
-                          ? "flex w-full items-center gap-3 rounded-lg bg-zinc-950 px-3 py-2.5 text-sm font-medium text-white shadow-sm transition-colors"
+                          ? "flex w-full items-center gap-3 rounded-lg bg-brand-soft px-3 py-2.5 text-sm font-semibold text-brand-ink ring-1 ring-brand/10 transition-colors"
                           : "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-950"
                       }
                     >
@@ -630,14 +630,14 @@ export default function Sidebar({
                         onClick={() => setIsMobileOpen(false)}
                         className={
                           isActive
-                            ? "mt-1 flex w-full items-center gap-3 rounded-lg bg-zinc-950 px-3 py-2 text-sm font-medium text-white shadow-sm transition-colors"
+                            ? "mt-1 flex w-full items-center gap-3 rounded-lg bg-brand-soft px-3 py-2 text-sm font-semibold text-brand-ink ring-1 ring-brand/10 transition-colors"
                             : "mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-950"
                         }
                       >
                         <FolderGit2
                           className={
                             isActive
-                              ? "h-4 w-4 shrink-0 text-white"
+                              ? "h-4 w-4 shrink-0 text-brand"
                               : "h-4 w-4 shrink-0 text-zinc-400"
                           }
                         />

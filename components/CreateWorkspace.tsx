@@ -61,18 +61,18 @@ export default function CreateWorkspace() {
   };
 
   return (
-    <div className="w-full max-w-lg rounded-2xl border border-zinc-200 bg-white p-8 shadow-2xl transition-all duration-300 animate-in fade-in slide-in-from-bottom-4">
-      <div className="flex flex-col items-center text-center mb-8">
-        <div className="mb-4 p-3 rounded-2xl bg-zinc-950 text-white shadow-lg flex items-center justify-center shrink-0">
+    <div className="w-full max-w-lg animate-in rounded-xl border border-zinc-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(16,16,24,0.04)] transition-all duration-300 fade-in slide-in-from-bottom-4 sm:p-8">
+      <div className="mb-8 flex flex-col items-center text-center">
+        <div className="mb-4 flex shrink-0 items-center justify-center rounded-xl bg-brand p-3 text-white shadow-sm">
           <VertexIcon />
         </div>
-        <h2 className="text-2xl font-bold tracking-tight text-zinc-950 font-sans">
-          {createdTeam ? "Workspace Created" : "Establish Your Workspace"}
+        <h2 className="text-xl font-semibold tracking-tight text-zinc-950">
+          {createdTeam ? "Workspace ready" : "Create a workspace"}
         </h2>
-        <p className="mt-2 text-sm text-zinc-500 leading-relaxed font-sans max-w-sm">
+        <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-zinc-500">
           {createdTeam
-            ? "Share this invite link with anyone you want to collaborate with. They'll join as soon as they open it and sign in."
-            : "Set up your collaborative canvas. Once it's ready, you'll get a shareable invite link for your teammates."}
+            ? "Anyone with the invite link can join once they sign in."
+            : "One shared place for your projects, board and team chat."}
         </p>
       </div>
 
@@ -80,14 +80,14 @@ export default function CreateWorkspace() {
         <div className="space-y-5">
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-semibold text-zinc-700">
-              Invite Link
+              Invite link
             </label>
             <div className="flex items-center gap-2">
               <input
                 readOnly
                 value={inviteLink}
                 onFocus={(e) => e.target.select()}
-                className="h-10 flex-1 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-950 focus:ring-1 focus:ring-zinc-950 focus:outline-hidden transition-all shadow-xs"
+                className="h-10 flex-1 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900 transition-all focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand/25"
               />
               <button
                 type="button"
@@ -107,18 +107,18 @@ export default function CreateWorkspace() {
                 )}
               </button>
             </div>
-            <p className="text-xs text-zinc-400 font-sans mt-1">
+            <p className="mt-1 text-xs text-zinc-400">
               Anyone with this link can join &quot;{createdTeam.name}&quot;
-              after signing in to Vertex Canvas.
+              after signing in to Vertex.
             </p>
           </div>
 
           <button
             type="button"
             onClick={handleContinue}
-            className="w-full mt-4 flex items-center justify-center gap-2 h-10 rounded-lg bg-zinc-950 text-white hover:bg-zinc-800 font-semibold text-sm transition-all shadow-md cursor-pointer"
+            className="mt-4 flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand text-sm font-semibold text-white shadow-sm transition-all hover:bg-brand-ink"
           >
-            Go to Workspace
+            Go to workspace
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
@@ -135,50 +135,46 @@ export default function CreateWorkspace() {
               htmlFor="ws-name"
               className="text-xs font-semibold text-zinc-700"
             >
-              Workspace / Team Name
+              Workspace name
             </label>
             <input
               id="ws-name"
               type="text"
               required
-              placeholder="e.g. Vertex Engineering Core"
+              placeholder="e.g. Engineering core"
               value={workspaceName}
               onChange={(e) => setWorkspaceName(e.target.value)}
-              className="h-10 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-950 focus:ring-1 focus:ring-zinc-950 focus:outline-hidden transition-all shadow-xs"
+              className="h-10 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 shadow-xs transition-all placeholder:text-zinc-400 focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand/25"
             />
           </div>
 
           <button
             type="submit"
             disabled={isSubmitting || !workspaceName.trim()}
-            className="w-full mt-4 flex items-center justify-center gap-2 h-10 rounded-lg bg-zinc-950 text-white hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed font-semibold text-sm transition-all shadow-md cursor-pointer"
+            className="mt-4 flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand text-sm font-semibold text-white shadow-sm transition-all hover:bg-brand-ink disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isSubmitting
-              ? "Creating Workspace..."
-              : "Create & Initialize Workspace"}
+            {isSubmitting ? "Creating workspace…" : "Create workspace"}
           </button>
         </form>
       )}
 
-      {/* Feature Intersection Footer */}
-      <div className="mt-8 pt-6 border-t border-zinc-100 grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
+      {/* What you get */}
+      <div className="mt-8 grid grid-cols-1 gap-4 border-t border-zinc-100 pt-6 text-left sm:grid-cols-2">
         <div className="flex gap-2">
-          <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" />
           <div>
-            <h5 className="text-xs font-bold text-zinc-800">Secure Sync</h5>
-            <p className="text-xs text-zinc-400 mt-0.5 font-sans leading-normal">
-              Encrypted messaging lines for workspace developers.
+            <h5 className="text-xs font-semibold text-zinc-800">Private by default</h5>
+            <p className="mt-0.5 text-xs leading-normal text-zinc-500">
+              Only members can open the workspace projects and chat.
             </p>
           </div>
         </div>
         <div className="flex gap-2">
-          <Zap className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+          <Zap className="mt-0.5 size-4 shrink-0 text-brand" />
           <div>
-            <h5 className="text-xs font-bold text-zinc-800">
-              Real-Time Hub
-            </h5>
-            <p className="text-xs text-zinc-400 mt-0.5 font-sans leading-normal">
-              Concurrent chat stream integrated with database pipelines.
+            <h5 className="text-xs font-semibold text-zinc-800">Invite by link</h5>
+            <p className="mt-0.5 text-xs leading-normal text-zinc-500">
+              Share one link and teammates can join after signing in.
             </p>
           </div>
         </div>

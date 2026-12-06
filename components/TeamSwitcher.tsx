@@ -1,15 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ChevronDown, Users, Link2, Check, Loader2 } from "lucide-react";
+import { ChevronDown, ChevronsUpDown, Users, Link2, Check, Loader2 } from "lucide-react";
 import { useState, useTransition } from "react";
 
 interface TeamSwitcherProps {
   currentTeamId: string;
   teams: Array<{ id: string; name: string }>;
+  /** Icon-only trigger, for headers that already show the workspace name. */
+  compact?: boolean;
 }
 
-export default function TeamSwitcher({ currentTeamId, teams }: TeamSwitcherProps) {
+export default function TeamSwitcher({
+  currentTeamId,
+  teams,
+  compact = false,
+}: TeamSwitcherProps) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -47,15 +53,27 @@ export default function TeamSwitcher({ currentTeamId, teams }: TeamSwitcherProps
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         disabled={isPending}
-        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-800 transition-colors shadow-xs cursor-pointer focus:outline-hidden disabled:cursor-wait disabled:opacity-70"
+        aria-label={compact ? "Switch workspace" : undefined}
+        title={compact ? "Switch workspace" : undefined}
+        className={
+          compact
+            ? "flex size-7 cursor-pointer items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 focus:outline-hidden disabled:cursor-wait disabled:opacity-70"
+            : "flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-xs transition-colors hover:bg-zinc-50 focus:outline-hidden disabled:cursor-wait disabled:opacity-70"
+        }
       >
         {isPending ? (
-          <Loader2 className="w-3.5 h-3.5 text-zinc-400 animate-spin" />
+          <Loader2 className="size-3.5 animate-spin text-zinc-400" />
+        ) : compact ? (
+          <ChevronsUpDown className="size-4" />
         ) : (
-          <Users className="w-3.5 h-3.5 text-zinc-500" />
+          <Users className="size-3.5 text-zinc-500" />
         )}
-        <span>{isPending ? "Switching…" : activeTeamName}</span>
-        {!isPending && <ChevronDown className="w-3 h-3 text-zinc-400" />}
+        {!compact && (
+          <span>{isPending ? "Switching…" : activeTeamName}</span>
+        )}
+        {!isPending && !compact && (
+          <ChevronDown className="size-3 text-zinc-400" />
+        )}
       </button>
 
       {isOpen && (
@@ -65,9 +83,9 @@ export default function TeamSwitcher({ currentTeamId, teams }: TeamSwitcherProps
             className="fixed inset-0 z-40" 
             onClick={() => setIsOpen(false)}
           />
-          <div className="absolute left-0 mt-1.5 w-56 rounded-lg border border-zinc-100 bg-white shadow-lg z-50 py-1 focus:outline-hidden animate-in fade-in slide-in-from-top-1 duration-100">
-            <div className="px-3 py-1.5 text-xs font-bold text-zinc-400 uppercase tracking-wider">
-              Switch Team Workspace
+          <div className="absolute left-0 z-50 mt-1.5 w-56 animate-in rounded-lg border border-zinc-200/80 bg-white py-1 shadow-lg fade-in slide-in-from-top-1 duration-100 focus:outline-hidden">
+            <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+              Switch workspace
             </div>
             {teams.map((team) => (
               <button
@@ -75,14 +93,14 @@ export default function TeamSwitcher({ currentTeamId, teams }: TeamSwitcherProps
                 type="button"
                 onClick={() => handleTeamSwitch(team.id)}
                 disabled={isPending}
-                className={`w-full text-left px-3 py-2 text-xs transition-colors cursor-pointer hover:bg-zinc-50 flex items-center gap-2 disabled:cursor-wait ${
-                  currentTeamId === team.id ? "font-semibold text-zinc-950 bg-zinc-50" : "text-zinc-600 hover:text-zinc-950"
+                className={`flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-zinc-50 disabled:cursor-wait ${
+                  currentTeamId === team.id ? "bg-brand-soft/60 font-semibold text-brand-ink" : "text-zinc-600 hover:text-zinc-950"
                 }`}
               >
                 {isPending && switchingTo === team.id ? (
                   <Loader2 className="w-3 h-3 animate-spin text-zinc-400" />
                 ) : (
-                  <div className={`w-1.5 h-1.5 rounded-full ${currentTeamId === team.id ? "bg-zinc-950" : "bg-transparent"}`} />
+                  <div className={`size-1.5 rounded-full ${currentTeamId === team.id ? "bg-brand" : "bg-transparent"}`} />
                 )}
                 {team.name}
               </button>
@@ -91,7 +109,7 @@ export default function TeamSwitcher({ currentTeamId, teams }: TeamSwitcherProps
             <button
               type="button"
               onClick={handleCopyInviteLink}
-              className="w-full text-left px-3 py-2 text-xs transition-colors cursor-pointer hover:bg-zinc-50 flex items-center gap-2 text-zinc-600 hover:text-zinc-950"
+              className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-xs text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-950"
             >
               {copied ? (
                 <>

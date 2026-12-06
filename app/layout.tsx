@@ -6,9 +6,9 @@ import { SidebarProvider } from "@/lib/contexts/SidebarContext";
 import { AuthPromptProvider } from "@/lib/contexts/AuthPromptContext";
 
 export const metadata: Metadata = {
-  title: "Vertex Canvas",
+  title: "Vertex — Project workspace",
   description:
-    "Vertex is a project management workspace for engineering teams — kanban boards, workflow maps, team chat and activity, built on Next.js.",
+    "Vertex is a project management workspace for engineering teams — kanban boards, team chat and activity, built on Next.js.",
 };
 
 export default function RootLayout({
@@ -18,7 +18,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="h-full antialiased">
-      <body className="min-h-full flex flex-col font-sans bg-white text-zinc-900">
+      <body className="min-h-full flex flex-col font-sans bg-background text-foreground">
         <ToastProvider>
           <TooltipProvider>
             <AuthPromptProvider>
@@ -30,4 +30,3 @@ export default function RootLayout({
     </html>
   );
 }
-

@@ -122,21 +122,24 @@ export default function SettingsForm({ profile }: SettingsFormProps) {
   return (
     <div className="w-full max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
       {/* Header */}
-      <div className="mb-8 border-b border-zinc-200 pb-5">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 font-sans">
-          Profile Settings
+      <div className="mb-6 border-b border-zinc-200/70 pb-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+          Account
+        </p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-950">
+          Settings
         </h1>
-        <p className="mt-2 text-sm text-zinc-500 font-sans">
-          Manage your personal canvas identity, bio details, and system avatar.
+        <p className="mt-1 text-sm text-zinc-500">
+          Your name, bio and avatar across every workspace.
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         {/* Left Side: Avatar Customizer / Card Preview */}
         <div className="flex flex-col items-center">
-          <div className="w-full rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl flex flex-col items-center text-center">
-            <h3 className="text-sm font-bold text-zinc-800 tracking-tight uppercase mb-6 w-full text-left">
-              Canvas Avatar
+          <div className="w-full rounded-xl border border-zinc-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(16,16,24,0.04)] flex flex-col items-center text-center">
+            <h3 className="mb-6 w-full text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+              Avatar
             </h3>
 
             {/* Live Avatar Preview */}
@@ -146,18 +149,18 @@ export default function SettingsForm({ profile }: SettingsFormProps) {
                   src={selectedAvatar}
                   alt={name || "User Avatar"}
                   referrerPolicy="no-referrer"
-                  className="w-32 h-32 rounded-full object-cover border-2 border-zinc-900 shadow-md"
+                  className="size-32 rounded-full border-2 border-white object-cover shadow-md ring-2 ring-brand/20"
                 />
               ) : (
                 <div
-                  className="w-32 h-32 rounded-full bg-zinc-950 text-white flex items-center justify-center text-3xl font-bold border-2 border-zinc-900 shadow-md"
+                  className="flex size-32 items-center justify-center rounded-full border-2 border-white bg-brand text-3xl font-semibold text-white shadow-md ring-2 ring-brand/20"
                 >
                   {initials}
                 </div>
               )}
             </div>
 
-            <h4 className="text-base font-bold text-zinc-900 truncate max-w-full">
+            <h4 className="max-w-full truncate text-base font-semibold text-zinc-900">
               {name || displayName}
             </h4>
             <p className="text-xs text-zinc-400 mt-1 truncate max-w-full">
@@ -166,10 +169,10 @@ export default function SettingsForm({ profile }: SettingsFormProps) {
 
             {bio && (
               <div className="mt-4 pt-4 border-t border-zinc-100 w-full text-left">
-                <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider block mb-1">
-                  Bio Summary
+                <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+                  About
                 </span>
-                <p className="text-xs text-zinc-600 font-sans leading-relaxed break-words">
+                <p className="text-xs text-zinc-600 leading-relaxed break-words">
                   {bio}
                 </p>
               </div>
@@ -181,12 +184,12 @@ export default function SettingsForm({ profile }: SettingsFormProps) {
         <div className="lg:col-span-2">
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Card wrapper */}
-            <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl space-y-6">
+            <div className="rounded-xl border border-zinc-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(16,16,24,0.04)] space-y-6">
               {/* Profile Details section */}
               <div>
-                <h3 className="text-sm font-bold text-zinc-800 tracking-tight uppercase mb-4 flex items-center gap-2">
+                <h3 className="mb-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
                   <User className="w-4 h-4 text-zinc-500" />
-                  <span>Profile Identity</span>
+                  <span>Profile details</span>
                 </h3>
 
                 <div className="space-y-4">
@@ -200,10 +203,10 @@ export default function SettingsForm({ profile }: SettingsFormProps) {
                     <input
                       id="settings-name"
                       type="text"
-                      placeholder="e.g. Michael Vance"
+                      placeholder="e.g. Alex Rivera"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="h-10 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-950 focus:ring-1 focus:ring-zinc-950 focus:outline-hidden transition-all shadow-xs"
+                      className="h-10 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-brand focus:ring-1 focus:ring-brand/25 focus:outline-hidden transition-all"
                     />
                   </div>
 
@@ -212,15 +215,15 @@ export default function SettingsForm({ profile }: SettingsFormProps) {
                       htmlFor="settings-bio"
                       className="text-xs font-semibold text-zinc-700"
                     >
-                      Developer Bio
+                      Bio
                     </label>
                     <textarea
                       id="settings-bio"
                       rows={4}
-                      placeholder="Share a short summary of your developer profile, stack expertise, or workflow focus..."
+                      placeholder="A short line about what you work on and how you like to collaborate."
                       value={bio}
                       onChange={(e) => setBio(e.target.value)}
-                      className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-950 focus:ring-1 focus:ring-zinc-950 focus:outline-hidden transition-all shadow-xs resize-none"
+                      className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-brand focus:ring-1 focus:ring-brand/25 focus:outline-hidden transition-all resize-none"
                     />
                   </div>
                 </div>
@@ -228,9 +231,9 @@ export default function SettingsForm({ profile }: SettingsFormProps) {
 
               {/* Avatar Presets Selection */}
               <div className="pt-6 border-t border-zinc-100">
-                <h3 className="text-sm font-bold text-zinc-800 tracking-tight uppercase mb-4 flex items-center gap-2">
+                <h3 className="mb-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
                   <LayoutGrid className="w-4 h-4 text-zinc-500" />
-                  <span>Select Avatar Preset</span>
+                  <span>Avatar presets</span>
                 </h3>
 
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
@@ -246,8 +249,8 @@ export default function SettingsForm({ profile }: SettingsFormProps) {
                         }}
                         className={`relative aspect-square rounded-xl overflow-hidden border-2 transition-all cursor-pointer group ${
                           isSelected
-                            ? "border-zinc-950 ring-2 ring-zinc-950/20 scale-95"
-                            : "border-zinc-200 hover:border-zinc-400 hover:scale-102"
+                            ? "border-brand ring-2 ring-brand/20 scale-95"
+                            : "border-zinc-200 hover:border-zinc-400 hover:scale-[1.02]"
                         }`}
                         title={preset.name}
                       >
@@ -257,8 +260,8 @@ export default function SettingsForm({ profile }: SettingsFormProps) {
                           className="w-full h-full object-cover transition-transform group-hover:scale-105"
                         />
                         {isSelected && (
-                          <div className="absolute inset-0 bg-zinc-950/40 backdrop-blur-xs flex items-center justify-center">
-                            <div className="p-1 rounded-full bg-white text-zinc-950 shadow-md">
+                          <div className="absolute inset-0 flex items-center justify-center bg-zinc-950/35 backdrop-blur-xs">
+                            <div className="rounded-full bg-white p-1 text-brand shadow-md">
                               <Check className="w-3.5 h-3.5 stroke-[3]" />
                             </div>
                           </div>
@@ -284,10 +287,10 @@ export default function SettingsForm({ profile }: SettingsFormProps) {
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="px-4 py-2 bg-white border border-zinc-200 rounded-lg text-xs font-semibold text-zinc-700 hover:text-zinc-950 hover:bg-zinc-50 transition-colors shadow-2xs cursor-pointer flex items-center gap-2"
+                      className="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950"
                     >
-                      <Upload className="w-3.5 h-3.5" />
-                      Choose Image File
+                      <Upload className="size-3.5" />
+                      Choose image
                     </button>
 
                     {selectedAvatar && selectedAvatar.startsWith("data:") && (
@@ -318,7 +321,7 @@ export default function SettingsForm({ profile }: SettingsFormProps) {
                   onClick={() => startLogoutTransition(() => logout())}
                   className="px-4 py-2 border border-red-200 rounded-lg text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isPendingLogout ? "Logging out..." : "Log Out"}
+                  {isPendingLogout ? "Logging out..." : "Log out"}
                 </button>
 
                 {/* Reset + Save on the right */}
@@ -333,14 +336,14 @@ export default function SettingsForm({ profile }: SettingsFormProps) {
                     }}
                     className="px-4 py-2 border border-zinc-200 rounded-lg text-xs font-semibold text-zinc-600 hover:text-zinc-950 hover:bg-zinc-50 transition-colors cursor-pointer"
                   >
-                    Reset Form
+                    Reset
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-5 py-2 rounded-lg bg-zinc-950 hover:bg-zinc-800 text-white font-semibold text-xs disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md cursor-pointer"
+                    className="cursor-pointer rounded-lg bg-brand px-5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-brand-ink disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {isSubmitting ? "Saving..." : "Save Profile Changes"}
+                    {isSubmitting ? "Saving..." : "Save changes"}
                   </button>
                 </div>
               </div>

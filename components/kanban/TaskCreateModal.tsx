@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { X } from "lucide-react";
 import { type ColumnId } from "@/lib/types/kanban";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -54,12 +53,14 @@ export default function TaskCreateModal({
         className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs transition-opacity duration-300"
         onClick={onClose}
       />
-      <div className="relative w-full max-w-md rounded-xl border border-zinc-200 bg-white p-4 sm:p-6 shadow-xl z-10 transition-all">
-        <h3 className="text-lg font-bold text-zinc-950 mb-1">Add New Task</h3>
-        <p className="text-xs text-zinc-500 mb-4">
-          Adding task to column:{" "}
+      <div className="relative z-10 w-full max-w-md rounded-xl border border-zinc-200 bg-white p-4 shadow-2xl transition-all sm:p-6">
+        <h3 className="text-lg font-semibold tracking-tight text-zinc-950">
+          New task
+        </h3>
+        <p className="mb-4 mt-1 text-xs text-zinc-500">
+          Add it to{" "}
           <span className="font-semibold capitalize text-zinc-700">
-            {column}
+            {column.replace("-", " ")}
           </span>
         </p>
 
@@ -67,9 +68,9 @@ export default function TaskCreateModal({
           <div>
             <label
               htmlFor="task-title"
-              className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2"
+              className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-zinc-400"
             >
-              Task Title
+              Title
             </label>
             <input
               id="task-title"
@@ -85,7 +86,7 @@ export default function TaskCreateModal({
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">
+              <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-zinc-400">
                 Priority
               </label>
               <Select
@@ -105,8 +106,8 @@ export default function TaskCreateModal({
               </Select>
             </div>
             <div className="relative">
-              <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">
-                Due Date
+              <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-zinc-400">
+                Due date
               </label>
               <button
                 type="button"
@@ -148,9 +149,9 @@ export default function TaskCreateModal({
             <button
               type="submit"
               disabled={isSubmitting || !title.trim()}
-              className="rounded-lg bg-zinc-950 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50 transition-colors cursor-pointer"
+              className="cursor-pointer rounded-lg bg-zinc-950 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:opacity-50"
             >
-              {isSubmitting ? "Creating..." : "Create Task"}
+              {isSubmitting ? "Creating..." : "Create task"}
             </button>
           </div>
         </form>

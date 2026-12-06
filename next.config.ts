@@ -1,7 +1,18 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Dev-only: allow the chat preview hostname to reach Next's dev resources
+  // (HMR + client runtime). Set NEXT_DEV_ALLOWED_ORIGIN to the bare hostname.
+  allowedDevOrigins: process.env.NEXT_DEV_ALLOWED_ORIGIN
+    ? [process.env.NEXT_DEV_ALLOWED_ORIGIN]
+    : undefined,
+  experimental: {
+    // Dev-only: the cloud preview proxy forwards a different host header than
+    // the browser origin, so Server Actions need this origin explicitly allowed.
+    serverActions: process.env.NEXT_DEV_ALLOWED_ORIGIN
+      ? { allowedOrigins: [process.env.NEXT_DEV_ALLOWED_ORIGIN] }
+      : undefined,
+  },
   images: {
     remotePatterns: [
       {
