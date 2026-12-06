@@ -4,6 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { getAppUrl } from "@/lib/app-url";
 import {
   exchangeCodeForUser,
   upsertOAuthProfile,
@@ -32,7 +33,7 @@ function fail(appUrl: string, message: string) {
 }
 
 export async function GET(request: NextRequest) {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const appUrl = getAppUrl();
   const { searchParams } = request.nextUrl;
 
   const oauthError = searchParams.get("error");
