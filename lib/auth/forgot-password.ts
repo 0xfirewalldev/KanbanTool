@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { getAppUrl } from "@/lib/app-url";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
 
@@ -51,7 +52,7 @@ export async function requestPasswordReset(
       }),
     ]);
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+    const appUrl = getAppUrl();
     const link = `${appUrl}/reset-password?token=${token}`;
 
     await sendEmail({

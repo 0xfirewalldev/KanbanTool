@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { getAppUrl } from "@/lib/app-url";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
 
@@ -35,7 +36,7 @@ export async function sendVerificationEmail({
   name?: string | null;
   token: string;
 }): Promise<void> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const appUrl = getAppUrl();
   const link = `${appUrl}/verify-email?token=${token}`;
   const greeting = name ? `Hi ${name},` : "Hi,";
 

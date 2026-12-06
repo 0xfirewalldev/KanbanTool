@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAppUrl } from "@/lib/app-url";
 import {
   buildAuthorizeUrl,
   generatePKCE,
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest) {
     return new NextResponse(credentials.error, { status: 500 });
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const appUrl = getAppUrl();
   const { verifier, challenge } = await generatePKCE();
   const state = generateState();
   const nextParam = request.nextUrl.searchParams.get("next") ?? "/home";
