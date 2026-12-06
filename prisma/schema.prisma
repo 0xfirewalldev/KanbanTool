@@ -14,34 +14,26 @@ datasource db {
 
 // Auth Features
 model Profile {
-  id                  String           @id
-  email               String           @unique
+  id                  String               @id @default(uuid())
+  email               String               @unique
   name                String?
   bio                 String?
   avatarUrl           String?
-  // Null for OAuth-only accounts; set by the email/password flow.
   passwordHash        String?
-  // Bumped on password reset to invalidate every previously issued session.
-  sessionVersion      Int              @default(0)
-  // Set when the address is proven (verification link, password reset, or a
-  // provider-verified OAuth email). Null means the password account is unproven
-  // and must never receive an OAuth identity by email match.
-  emailVerifiedAt     DateTime?
   lastActiveAt        DateTime?
-  createdAt           DateTime         @default(now())
-  updatedAt           DateTime         @updatedAt
-  tasks               Task[]           @relation("TaskAssignee")
-  createdTasks        Task[]           @relation("TaskCreator")
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  tasks               Task[]               @relation("TaskAssignee")
+  createdTasks        Task[]               @relation("TaskCreator")
   messages            Message[]
   teamMemberships     TeamMember[]
-  createdTeams        Team[]           @relation("TeamCreator")
+  createdTeams        Team[]               @relation("TeamCreator")
   comments            Comment[]
   attachments         Attachment[]
   receivedInvitations TeamInvitation[]
   notifications       Notification[]
-  resetTokens         PasswordResetToken[]
-  verificationTokens  EmailVerificationToken[]
-  files               FileObject[]
+  passwordResetTokens PasswordResetToken[]
+  uploadedFiles       UploadedFile[]
 }
 
 model Project {
@@ -250,4 +242,30 @@ model RateLimit {
   expireAt DateTime
 
   @@index([expireAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  userId    String
+  user      Profile   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model UploadedFile {
+  id          String   @id @default(uuid())
+  fileName    String
+  contentType String
+  fileSize    Int
+  data        Bytes
+  userId      String
+  user        Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
 }

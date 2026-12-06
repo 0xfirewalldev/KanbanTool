@@ -1,6 +1,6 @@
-import { createHash, randomBytes } from "node:crypto";
+import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { sendEmail } from "@/lib/email";
+import { hashToken } from "./password";
 
 export type ForgotPasswordState = {
   status: "idle" | "success" | "error";
@@ -14,8 +14,38 @@ export type ResetPasswordState = {
 
 const RESET_TTL_MS = 1000 * 60 * 60; // 1 hour
 
-export function hashResetToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
+async function sendResetEmail(to: string, resetUrl: string): Promise<void> {
+  const resendApiKey = process.env.RESEND_API_KEY;
+  if (!resendApiKey) {
+    if (process.env.NODE_ENV !== "production") {
+      console.info(`[forgot-password] Password reset link for ${to}: ${resetUrl}`);
+    } else {
+      console.warn(
+        "[forgot-password] RESEND_API_KEY is not set; password reset email was not sent.",
+      );
+    }
+    return;
+  }
+
+  const from = process.env.EMAIL_FROM ?? "Vertex <onboarding@resend.dev>";
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${resendApiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from,
+      to: [to],
+      subject: "Reset your Vertex password",
+      html: `<p>You requested a password reset for your Vertex account.</p><p><a href="${resetUrl}">Reset your password</a></p><p>This link expires in 1 hour. If you did not request this, you can safely ignore this email.</p>`,
+    }),
+  });
+
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    console.error("[forgot-password] Resend API error:", res.status, body);
+  }
 }
 
 const GENERIC_SUCCESS =
@@ -32,35 +62,32 @@ export async function requestPasswordReset(
 
   const profile = await prisma.profile.findUnique({
     where: { email: trimmed },
-    select: { id: true, name: true },
+    select: { id: true, email: true },
   });
 
-  // Always report success: confirming whether an address is registered leaks
-  // account existence.
   if (profile) {
-    const token = randomBytes(32).toString("base64url");
+    const rawToken = crypto.randomBytes(32).toString("base64url");
+    const tokenHash = hashToken(rawToken);
     const expiresAt = new Date(Date.now() + RESET_TTL_MS);
 
-    await prisma.$transaction([
-      // Only the newest link stays valid.
-      prisma.passwordResetToken.deleteMany({
-        where: { userId: profile.id, usedAt: null },
-      }),
-      prisma.passwordResetToken.create({
-        data: { tokenHash: hashResetToken(token), userId: profile.id, expiresAt },
-      }),
-    ]);
+    await prisma.passwordResetToken.create({
+      data: {
+        tokenHash,
+        userId: profile.id,
+        expiresAt,
+      },
+    });
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-    const link = `${appUrl}/reset-password?token=${token}`;
+    const resetUrl = `${appUrl.replace(/\/$/, "")}/reset-password?token=${encodeURIComponent(rawToken)}`;
 
-    await sendEmail({
-      to: trimmed,
-      subject: "Reset your Vertex password",
-      text: `Hi${profile.name ? ` ${profile.name}` : ""},\n\nUse this link to choose a new password (valid for 1 hour):\n${link}\n\nIf you didn't request this, you can ignore this email.`,
-      html: `<p>Hi${profile.name ? ` ${profile.name}` : ""},</p><p>Use the link below to choose a new password. It expires in one hour.</p><p><a href="${link}">Reset your password</a></p><p>If you didn't request this, you can ignore this email.</p>`,
-    });
+    await sendResetEmail(profile.email, resetUrl);
   }
 
-  return { status: "success", message: GENERIC_SUCCESS };
+  // Always return success to avoid leaking whether an email is registered.
+  return {
+    status: "success",
+    message:
+      "If that email is registered you'll receive a reset link shortly. Check your inbox (and spam folder).",
+  };
 }

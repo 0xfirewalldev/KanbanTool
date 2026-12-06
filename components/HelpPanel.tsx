@@ -297,8 +297,8 @@ export default function HelpPanel() {
 
         {/* Footer */}
         <div className="border-t border-zinc-100 px-5 py-4">
-          <p className="text-center text-xs text-zinc-400">
-            Vertex · Built with Next.js + Prisma + Neon
+          <p className="text-center text-[11px] text-zinc-400">
+            Vertex · Built with Next.js + Neon
           </p>
         </div>
       </div>

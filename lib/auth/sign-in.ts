@@ -1,5 +1,4 @@
 import { prisma } from "../prisma";
-import { isEmailDeliveryConfigured } from "../email";
 import { verifyPassword } from "./password";
 import { setSessionCookie } from "./session";
 
@@ -21,6 +20,11 @@ export type SignInInput = {
 const initialSignInState: SignInState = {
   status: "idle",
 };
+
+// Dummy scrypt hash used to keep timing uniform when an account does not exist
+// or has no password set (e.g. OAuth-only account).
+const DUMMY_PASSWORD_HASH =
+  "scrypt$00000000000000000000000000000000$" + "00".repeat(64);
 
 export function getInitialSignInState() {
   return initialSignInState;
@@ -61,49 +65,20 @@ export async function createSignin(input: SignInInput): Promise<SignInState> {
 
   const profile = await prisma.profile.findUnique({
     where: { email },
-    select: {
-      id: true,
-      passwordHash: true,
-      sessionVersion: true,
-      emailVerifiedAt: true,
-    },
+    select: { id: true, passwordHash: true },
   });
 
-  // Same message for "no such account", "OAuth-only account" and "wrong
-  // password" so the response cannot be used to enumerate registered emails.
-  const invalidCredentials = {
-    status: "error" as const,
-    message: "Invalid email or password.",
-  };
+  const hashToCheck = profile?.passwordHash ?? DUMMY_PASSWORD_HASH;
+  const isValid = await verifyPassword(password, hashToCheck);
 
-  if (!profile?.passwordHash) {
-    return invalidCredentials;
-  }
-
-  const passwordMatches = await verifyPassword(password, profile.passwordHash);
-  if (!passwordMatches) {
-    return invalidCredentials;
-  }
-
-  // The password may be correct, but the address is still unproven. No session
-  // is issued until the owner follows the verification link (or resets the
-  // password, which proves ownership the same way).
-  //
-  // Exception: when the deployment has no way to send mail, nobody could ever
-  // verify, so blocking sign-in would make every password account unusable.
-  // Sign-in is allowed in that configuration; OAuth linking to an unverified
-  // profile is still refused in `upsertOAuthProfile`, so the pre-hijack path
-  // stays closed.
-  if (!profile.emailVerifiedAt && isEmailDeliveryConfigured()) {
+  if (!profile || !profile.passwordHash || !isValid) {
     return {
       status: "error",
-      message:
-        "Verify your email address before signing in. Open the verification link we emailed you — or request a new one.",
-      needsVerification: true,
+      message: "Invalid email or password.",
     };
   }
 
-  await setSessionCookie(profile.id, profile.sessionVersion);
+  await setSessionCookie(profile.id);
 
   return {
     status: "success",

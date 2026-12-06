@@ -148,14 +148,13 @@ export async function createTeam(name: string) {
     throw new Error("Workspace name is required.");
   }
 
-  // A missing Profile row means the database was reset or the account was
-  // deleted. Clear the stale session so the user signs in again.
+  // Guard: ensure a Profile row exists for this session user.
   const existing = await prisma.profile.findUnique({ where: { id: userId } });
   if (!existing) {
     const { clearSessionCookie } = await import("@/lib/auth/session");
     await clearSessionCookie();
     throw new Error(
-      "Your account profile is missing. Please sign out and sign in again.",
+      "This account no longer exists. Please sign up or sign in with a different account.",
     );
   }
 

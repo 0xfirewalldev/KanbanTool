@@ -1,30 +1,28 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { hashPassword } from "@/lib/auth/password";
-import { hashResetToken } from "@/lib/auth/forgot-password";
+import { hashPassword, hashToken } from "@/lib/auth/password";
 
-const INVALID_TOKEN =
-  "This reset link is invalid or has expired. Request a new one from the sign-in page.";
-
-export async function resetPassword(
+export async function updatePassword(
   token: string,
   password: string,
 ): Promise<void> {
-  if (!token) {
-    throw new Error(INVALID_TOKEN);
+  if (!token || typeof token !== "string") {
+    throw new Error("Invalid or missing reset token.");
   }
-  if (password.length < 8) {
+
+  if (typeof password !== "string" || password.length < 8) {
     throw new Error("Password must be at least 8 characters.");
   }
 
+  const tokenHash = hashToken(token);
   const record = await prisma.passwordResetToken.findUnique({
-    where: { tokenHash: hashResetToken(token) },
+    where: { tokenHash },
     select: { id: true, userId: true, expiresAt: true, usedAt: true },
   });
 
-  if (!record || record.usedAt || record.expiresAt.getTime() <= Date.now()) {
-    throw new Error(INVALID_TOKEN);
+  if (!record || record.usedAt !== null || record.expiresAt <= new Date()) {
+    throw new Error("Could not update password. The link may have expired.");
   }
 
   const passwordHash = await hashPassword(password);
@@ -32,21 +30,11 @@ export async function resetPassword(
   await prisma.$transaction([
     prisma.profile.update({
       where: { id: record.userId },
-      data: {
-        passwordHash,
-        // Completing a reset proves control of the address, so an account that
-        // was squatted before verification becomes the real owner's.
-        emailVerifiedAt: new Date(),
-        // Revoke every session issued before this password change.
-        sessionVersion: { increment: 1 },
-      },
+      data: { passwordHash },
     }),
     prisma.passwordResetToken.update({
       where: { id: record.id },
       data: { usedAt: new Date() },
-    }),
-    prisma.passwordResetToken.deleteMany({
-      where: { userId: record.userId, usedAt: null },
     }),
   ]);
 }

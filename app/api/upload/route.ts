@@ -173,18 +173,18 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Persist the bytes in Postgres; reads go through /api/files/[id], which
-  // checks the session and workspace membership.
-  const stored = await prisma.fileObject.create({
+  const saved = await prisma.uploadedFile.create({
     data: {
-      ownerId: userId,
       fileName: safeName,
-      mimeType: contentType,
-      size: buffer.length,
+      contentType,
+      fileSize: buffer.length,
       data: buffer,
+      userId,
     },
     select: { id: true },
   });
+
+  const publicUrl = `/api/files/${saved.id}`;
 
   return NextResponse.json({
     url: `/api/files/${stored.id}`,

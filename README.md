@@ -8,7 +8,7 @@ secured from the ground up and deployable in minutes.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16.2-black?style=flat-square&logo=next.js)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript)](https://typescriptlang.org)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-00E599?style=flat-square&logo=neon)](https://neon.com)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-00E599?style=flat-square&logo=postgresql&logoColor=white)](https://neon.tech)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-06B6D4?style=flat-square&logo=tailwindcss)](https://tailwindcss.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 
@@ -52,8 +52,8 @@ Every layer of the stack was designed with two things in mind: **developer exper
 ### Authentication
 - **Email + password** sign-up with emailed verification — with mail configured, sign-up starts no session and OAuth never attaches until the address is proven; without a mail transport, password sign-up and sign-in work unverified while OAuth linking stays blocked
 - **Google OAuth** and **GitHub OAuth** via PKCE flow
-- Forgot-password and password-reset via emailed one-time tokens
-- HMAC-SHA256 signed session cookies — tamper-evident and versioned so a password change revokes every existing session
+- Forgot-password and password-reset via expiring SHA-256 hashed tokens (Resend email or console link in dev)
+- HMAC-SHA256 signed session cookies — tamper-evident, no database round-trip on verify
 
 ### Activity & Notifications
 - Per-project **activity feed** logging every task event (create, move, assign, comment, delete)
@@ -75,16 +75,16 @@ Every layer of the stack was designed with two things in mind: **developer exper
 |---|---|---|
 | **Framework** | Next.js 16.2 (App Router) | Full-stack React with server components, server actions, and edge middleware |
 | **Language** | TypeScript 5 | End-to-end type safety across server and client |
-| **Database** | PostgreSQL via Neon | Serverless Postgres with PgBouncer connection pooling |
+| **Database** | PostgreSQL via Neon | Serverless Postgres with pooled and unpooled endpoints |
 | **ORM** | Prisma 7 (`@prisma/adapter-pg`) | Type-safe database client with generated types |
-| **Auth** | Self-hosted (scrypt + OAuth) | Email/password hashed with scrypt; Google/GitHub OAuth 2.0 with PKCE; HMAC-signed cookies |
+| **Auth** | Native Auth (`scrypt` + OAuth 2.0) | Email/password, Google PKCE, GitHub OAuth, and HMAC-SHA256 signed cookies |
 | **Styling** | Tailwind CSS v4 | Utility-first styling with tw-animate-css for transitions |
 | **UI Components** | shadcn/ui + Radix UI | Accessible, unstyled primitives composed into custom components |
 | **Drag and Drop** | dnd-kit | Accessible, performant kanban drag-and-drop |
 | **Icons** | lucide-react | Consistent SVG icon set |
 | **Date Handling** | date-fns v4 | Lightweight date formatting and arithmetic |
 | **Rate Limiting** | ioredis + PostgreSQL | Distributed rate limiting with automatic fallback chain |
-| **File Storage** | PostgreSQL | Uploads stored as `bytea` and served through an access-checked route |
+| **File Storage** | Neon PostgreSQL (`UploadedFile`) | Authenticated file storage served via `/api/files/[id]` |
 | **Runtime** | Node.js (server actions) + Edge (middleware) | Dual-runtime: Edge for route guards, Node for DB access |
 
 ---
@@ -119,10 +119,9 @@ Every layer of the stack was designed with two things in mind: **developer exper
 │                     Data Layer                                   │
 │                                                                  │
 │   Prisma Client (lib/generated/prisma)                           │
-│     └── @prisma/adapter-pg → pg pool → Neon PgBouncer           │
+│     └── @prisma/adapter-pg → pg pool → Neon PostgreSQL           │
 │                                                                  │
-│     Neon PostgreSQL     │   Self-hosted     │   Postgres blobs   │
-│                         │   auth (scrypt)   │   (/api/files)     │
+│   Neon PostgreSQL (Data, Auth Profiles/Tokens, File Uploads)     │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -205,9 +204,8 @@ verifyTeamAccess(teamId)
 
 ### OAuth
 
-- PKCE flow against Google and GitHub directly: SHA-256 `codeVerifier` stored in an `httpOnly` cookie, `codeChallenge` sent to the provider
-- `state` parameter is stored in an `httpOnly` cookie and compared on callback (login-CSRF guard)
-- `codeVerifier` and `state` are consumed and deleted on callback — they cannot be replayed
+- Direct OAuth 2.0 for Google (PKCE `S256`) and GitHub with CSRF `state` verification
+- `codeVerifier` and `state` are stored in `httpOnly` cookies and deleted on callback — cannot be replayed
 - Open-redirect guard on callback: destination validated as a relative path starting with `/` and not `//`
 
 ### Rate Limiting
@@ -314,8 +312,8 @@ vertex/
 
 ### Prerequisites
 
-- **Node.js** 18.17 or later
-- **A Neon project** — [create one free](https://neon.com) (PostgreSQL)
+- **Node.js** 20.19 or later
+- **A Neon PostgreSQL database** — [create one free](https://neon.tech)
 - **Redis** (optional) — falls back to PostgreSQL rate limiting if not configured
 
 ### 1. Clone and install
@@ -329,28 +327,25 @@ npm install
 ### 2. Configure environment
 
 ```bash
-cp .env.example .env
+cp .env.example .env.local
 ```
 
-Open `.env` and fill in every value. See the [Environment Variables](#environment-variables) section below.
+Open `.env.local` and fill in your Neon connection strings, `SESSION_SECRET`, and `NEXT_PUBLIC_APP_URL`. See the [Environment Variables](#environment-variables) section below.
 
 ### 3. Set up the database
 
 ```bash
-# Apply all migrations to your Neon database (uses DIRECT_URL)
+# Apply all migrations to your Neon Postgres instance
 npx prisma migrate deploy
 
 # Regenerate the Prisma client (run after any schema change)
 npx prisma generate
 ```
 
-### 4. Configure OAuth and email (optional)
+### 4. Configure OAuth & Email (optional)
 
-Email/password auth works with no extra setup. To enable social sign-in:
-
-1. **Google** — create an OAuth client at console.cloud.google.com and add `<NEXT_PUBLIC_APP_URL>/api/auth/callback` as an authorized redirect URI. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
-2. **GitHub** — create an OAuth app at github.com/settings/developers with the same callback URL. Set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
-3. **Account email** — set `RESEND_API_KEY` and `EMAIL_FROM` for verification and password-reset mail. Without them, development prints the links to the server console.
+- **Google / GitHub OAuth**: Create OAuth apps in Google Cloud Console and/or GitHub Developer Settings with the callback URL `http://localhost:3000/api/auth/callback` (and your production domain callback), then set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`.
+- **Password reset emails**: Set `RESEND_API_KEY` and `EMAIL_FROM` for production emails. In local development without `RESEND_API_KEY`, reset links are logged to the server console.
 
 ### 5. Run the development server
 
@@ -366,16 +361,19 @@ Open [http://localhost:3000](http://localhost:3000).
 
 | Variable | Required | Description |
 |---|---|---|
-| `DATABASE_URL` | ✅ | Neon pooled connection string (`-pooler` host) used by the app at runtime |
-| `DIRECT_URL` | ✅ | Neon direct connection string (no `-pooler`) used by Prisma Migrate |
+| `DATABASE_URL` | ✅ | Neon PostgreSQL pooled connection string |
+| `DATABASE_URL_UNPOOLED` | ✅ | Neon PostgreSQL unpooled/direct connection string for `prisma migrate` |
 | `SESSION_SECRET` | ✅ | ≥ 32 random characters for HMAC session signing. Generate: `openssl rand -hex 32` |
 | `NEXT_PUBLIC_APP_URL` | ✅ | Full URL of your app (`http://localhost:3000` or `https://yourdomain.com`) |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | ⬜ | Google OAuth credentials (omit to disable the Google button's flow) |
-| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | ⬜ | GitHub OAuth credentials (omit to disable the GitHub flow) |
-| `RESEND_API_KEY` / `EMAIL_FROM` | ⬜ | Account email (verification + password reset) through Resend. Without them, dev logs the link |
+| `GOOGLE_CLIENT_ID` | ⬜ | Google OAuth 2.0 client ID |
+| `GOOGLE_CLIENT_SECRET` | ⬜ | Google OAuth 2.0 client secret |
+| `GITHUB_CLIENT_ID` | ⬜ | GitHub OAuth app client ID |
+| `GITHUB_CLIENT_SECRET` | ⬜ | GitHub OAuth app client secret |
+| `RESEND_API_KEY` | ⬜ | Resend API key for password-reset emails (logs to console in dev if omitted) |
+| `EMAIL_FROM` | ⬜ | Sender address for password-reset emails |
 | `REDIS_URL` | ⬜ | Redis connection string for distributed rate limiting. Omit to use PostgreSQL fallback. |
 
-> **Security note:** Never commit `.env` to version control. The `.gitignore` excludes all `.env*` files. Rotate `SESSION_SECRET` and any OAuth client secret if they are ever exposed.
+> **Security note:** Never commit `.env` or `.env.local` to version control. The `.gitignore` excludes all `.env*` files. Rotate `SESSION_SECRET` if it is ever exposed.
 
 ---
 
@@ -390,7 +388,7 @@ npm i -g vercel
 vercel --prod
 ```
 
-Set all environment variables in **Vercel → Project → Settings → Environment Variables**. Update your `NEXT_PUBLIC_APP_URL` to your production domain, and add `<production domain>/api/auth/callback` to each OAuth provider's allowed redirect list.
+Set all environment variables in **Vercel → Project → Settings → Environment Variables**. Update your `NEXT_PUBLIC_APP_URL` to your production domain, and add your production `/api/auth/callback` URL to your Google/GitHub OAuth apps if enabled.
 
 ### Self-hosted
 
@@ -399,15 +397,15 @@ npm run build
 npm start
 ```
 
-Ensure the server has outbound access to your Neon database host, your OAuth providers, and (optionally) your Redis instance.
+Ensure the server has outbound access to your Neon PostgreSQL instance and (optionally) your Redis instance.
 
 ### Pre-deployment checklist
 
 - [ ] All environment variables set in production environment
 - [ ] `NEXT_PUBLIC_APP_URL` updated to production domain
-- [ ] OAuth redirect URI includes production callback (`/api/auth/callback`)
+- [ ] OAuth app redirect URIs include production callback (`/api/auth/callback`) if OAuth is enabled
 - [ ] `SESSION_SECRET` is at least 32 characters and unique to production
-- [ ] `RESEND_API_KEY` and `EMAIL_FROM` set so password resets are delivered
+- [ ] `RESEND_API_KEY` configured if password-reset emails are enabled
 - [ ] Redis instance configured (or confirm PostgreSQL fallback is acceptable)
 
 ---

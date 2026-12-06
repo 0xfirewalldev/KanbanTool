@@ -1,13 +1,13 @@
 /**
  * GET /api/auth/callback
- * Google or GitHub redirects here after the user approves the app.
+ * Google or GitHub OAuth redirects here after approval.
  */
 
 import { NextRequest, NextResponse } from "next/server";
 import {
   exchangeCodeForUser,
-  upsertOAuthProfile,
   type OAuthProvider,
+  upsertOAuthProfile,
 } from "@/lib/auth/oauth";
 import { setSessionCookie } from "@/lib/auth/session";
 
@@ -15,20 +15,15 @@ export const runtime = "nodejs";
 
 const STATE_COOKIE = "oauth_state";
 const VERIFIER_COOKIE = "oauth_verifier";
+const STATE_COOKIE = "oauth_state";
+const PROVIDER_COOKIE = "oauth_provider";
 const REDIRECT_COOKIE = "oauth_redirect";
 
 function clearOAuthCookies(response: NextResponse) {
-  for (const name of [STATE_COOKIE, VERIFIER_COOKIE, REDIRECT_COOKIE]) {
-    response.cookies.set(name, "", { maxAge: 0, path: "/" });
-  }
-}
-
-function fail(appUrl: string, message: string) {
-  const url = new URL("/signIn", appUrl);
-  url.searchParams.set("error", message);
-  const res = NextResponse.redirect(url);
-  clearOAuthCookies(res);
-  return res;
+  response.cookies.set(VERIFIER_COOKIE, "", { maxAge: 0, path: "/" });
+  response.cookies.set(STATE_COOKIE, "", { maxAge: 0, path: "/" });
+  response.cookies.set(PROVIDER_COOKIE, "", { maxAge: 0, path: "/" });
+  response.cookies.set(REDIRECT_COOKIE, "", { maxAge: 0, path: "/" });
 }
 
 export async function GET(request: NextRequest) {
@@ -63,17 +58,33 @@ export async function GET(request: NextRequest) {
   const provider = providerValue as OAuthProvider;
 
   const codeVerifier = request.cookies.get(VERIFIER_COOKIE)?.value;
+  const expectedState = request.cookies.get(STATE_COOKIE)?.value;
+  const provider = request.cookies.get(PROVIDER_COOKIE)?.value as
+    | OAuthProvider
+    | undefined;
   const redirectTo = request.cookies.get(REDIRECT_COOKIE)?.value ?? "/home";
+  const returnedState = searchParams.get("state");
 
-  if (!codeVerifier) {
-    return fail(appUrl, "OAuth session expired. Please try again.");
+  if (
+    !codeVerifier ||
+    !expectedState ||
+    !returnedState ||
+    expectedState !== returnedState ||
+    (provider !== "google" && provider !== "github")
+  ) {
+    const url = new URL("/signIn", appUrl);
+    url.searchParams.set("error", "OAuth session expired. Please try again.");
+    const res = NextResponse.redirect(url);
+    clearOAuthCookies(res);
+    return res;
   }
 
+  const redirectUri = `${appUrl.replace(/\/$/, "")}/api/auth/callback`;
   const result = await exchangeCodeForUser({
     provider,
     code,
     codeVerifier,
-    redirectUri: `${appUrl}/api/auth/callback`,
+    redirectUri,
   });
 
   if ("error" in result) {
@@ -91,7 +102,7 @@ export async function GET(request: NextRequest) {
     return fail(appUrl, "Account setup failed. Please try again.");
   }
 
-  await setSessionCookie(profile.id, profile.sessionVersion);
+  await setSessionCookie(profileId);
 
   // Guard against open redirect
   const safeRedirect =

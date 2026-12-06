@@ -26,15 +26,15 @@ export default function ResetPasswordForm() {
   const [confirm, setConfirm] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
-  // The reset link is /reset-password?token=...
+  // Read the recovery token from the query string: /reset-password?token=...
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const value = params.get("token");
+    const token = params.get("token");
 
     // Defer state updates to avoid synchronous setState inside useEffect body
     setTimeout(() => {
-      if (value) {
-        setToken(value);
+      if (token) {
+        setAccessToken(token);
         setStatus("ready");
         // Clean the token from the URL bar without a navigation
         window.history.replaceState(null, "", window.location.pathname);
