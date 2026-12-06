@@ -287,7 +287,7 @@ export default function TeamChat({
             </h2>
             <button
               onClick={() => router.push(`/teams/${teamId}/members`)}
-              className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 transition-colors hover:underline cursor-pointer"
+              className="text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors hover:underline cursor-pointer"
             >
               Manage
             </button>
@@ -327,12 +327,12 @@ export default function TeamChat({
                       <span className="text-xs font-semibold text-zinc-800 truncate">
                         {memberName}
                       </span>
-                      <span className="text-[10px] text-zinc-400 truncate">
+                      <span className="text-xs text-zinc-400 truncate">
                         {member.email}
                       </span>
                     </div>
                   </div>
-                  <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500">
+                  <span className="text-xs font-mono font-medium px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500">
                     {member.id === currentUser?.id ? "You" : "Member"}
                   </span>
                 </div>
@@ -399,7 +399,7 @@ export default function TeamChat({
                       <span className="text-xs font-semibold text-zinc-900">
                         {isOwn ? "You" : senderName}
                       </span>
-                      <span className="text-[9px] font-mono text-zinc-400">
+                      <span className="text-xs font-mono text-zinc-400">
                         {timeString}
                       </span>
                     </div>
@@ -457,11 +457,11 @@ export default function TeamChat({
 
           <div className="space-y-6">
             <div>
-              <h3 className="text-[10px] font-bold uppercase tracking-wider text-blue-600 mb-2 px-1 flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-blue-600 mb-2 px-1 flex items-center justify-between">
                 <span>Active Work ({activeTasks.length})</span>
               </h3>
               {activeTasks.length === 0 ? (
-                <p className="text-[11px] text-zinc-400 px-1 py-2 italic font-sans">
+                <p className="text-xs text-zinc-400 px-1 py-2 italic font-sans">
                   No tasks currently in progress.
                 </p>
               ) : (
@@ -472,17 +472,17 @@ export default function TeamChat({
                       className="p-3 bg-white border border-zinc-200 rounded-lg shadow-2xs hover:border-zinc-300 transition-all"
                     >
                       <div className="flex justify-between items-start mb-1 gap-2">
-                        <span className="font-mono text-[9px] font-bold text-zinc-400">
+                        <span className="font-mono text-xs font-bold text-zinc-400">
                           {task.id}
                         </span>
-                        <span className="rounded bg-blue-50 text-blue-700 px-1 py-0.5 text-[8px] font-bold uppercase font-mono">
+                        <span className="rounded bg-blue-50 text-blue-700 px-1 py-0.5 text-xs font-bold uppercase font-mono">
                           {task.column}
                         </span>
                       </div>
                       <h4 className="text-xs font-medium text-zinc-800 leading-snug line-clamp-2">
                         {task.title}
                       </h4>
-                      <div className="mt-2 flex justify-between items-center text-[10px] text-zinc-400 font-sans">
+                      <div className="mt-2 flex justify-between items-center text-xs text-zinc-400 font-sans">
                         <span>
                           Owner: {task.assignee?.name || "Unassigned"}
                         </span>
@@ -494,11 +494,11 @@ export default function TeamChat({
             </div>
 
             <div>
-              <h3 className="text-[10px] font-bold uppercase tracking-wider text-amber-600 mb-2 px-1 flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-amber-600 mb-2 px-1 flex items-center justify-between">
                 <span>Blocked / High Priority ({stuckTasks.length})</span>
               </h3>
               {stuckTasks.length === 0 ? (
-                <p className="text-[11px] text-zinc-400 px-1 py-2 italic font-sans">
+                <p className="text-xs text-zinc-400 px-1 py-2 italic font-sans">
                   No blocked or high priority work.
                 </p>
               ) : (
@@ -512,11 +512,11 @@ export default function TeamChat({
                         className="p-3 bg-white border border-zinc-200 rounded-lg shadow-2xs hover:border-zinc-300 transition-all"
                       >
                         <div className="flex justify-between items-start mb-1 gap-2">
-                          <span className="font-mono text-[9px] font-bold text-zinc-400">
+                          <span className="font-mono text-xs font-bold text-zinc-400">
                             {task.id}
                           </span>
                           <span
-                            className={`rounded px-1 py-0.5 text-[8px] font-bold uppercase font-mono ${
+                            className={`rounded px-1 py-0.5 text-xs font-bold uppercase font-mono ${
                               isCritical
                                 ? "bg-red-50 text-red-700"
                                 : "bg-amber-50 text-amber-700"
@@ -528,7 +528,7 @@ export default function TeamChat({
                         <h4 className="text-xs font-medium text-zinc-800 leading-snug line-clamp-2">
                           {task.title}
                         </h4>
-                        <div className="mt-2 flex justify-between items-center text-[10px] text-zinc-455 font-sans">
+                        <div className="mt-2 flex justify-between items-center text-xs text-zinc-455 font-sans">
                           <span>
                             Owner: {task.assignee?.name || "Unassigned"}
                           </span>

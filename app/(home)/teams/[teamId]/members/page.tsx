@@ -1,5 +1,5 @@
 import { getTeamDetails } from "@/app/actions/chat";
-import { getSessionUserId } from "@/lib/auth/session";
+import { getSessionUserId } from "@/lib/auth/session-user";
 import { notFound, redirect } from "next/navigation";
 import MembersView from "@/components/MembersView";
 import { prisma } from "@/lib/prisma";

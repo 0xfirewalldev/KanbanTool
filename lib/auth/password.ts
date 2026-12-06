@@ -1,57 +1,48 @@
-import crypto from "node:crypto";
+import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 
-const SCRYPT_KEYLEN = 64;
-const SALT_BYTES = 16;
+/**
+ * Password hashing with Node's built-in scrypt (no external dependency).
+ *
+ * Stored format: `scrypt$<salt base64>$<derived key base64>`
+ * scrypt defaults are N=16384, r=8, p=1 with a 64-byte key.
+ */
 
-function scryptAsync(
-  password: string,
-  salt: string,
-  keylen: number,
-): Promise<Buffer> {
+const KEY_LENGTH = 64;
+const SALT_LENGTH = 16;
+const PREFIX = "scrypt";
+
+function derive(password: string, salt: Buffer): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    crypto.scrypt(password, salt, keylen, (err, derivedKey) => {
+    scrypt(password.normalize("NFKC"), salt, KEY_LENGTH, (err, key) => {
       if (err) reject(err);
-      else resolve(derivedKey);
+      else resolve(key as Buffer);
     });
   });
 }
 
-/**
- * Hashes a plaintext password using scrypt with a random 16-byte salt.
- * Format: `scrypt$<saltHex>$<hashHex>`
- */
 export async function hashPassword(password: string): Promise<string> {
-  const salt = crypto.randomBytes(SALT_BYTES).toString("hex");
-  const derived = await scryptAsync(password, salt, SCRYPT_KEYLEN);
-  return `scrypt$${salt}$${derived.toString("hex")}`;
+  const salt = randomBytes(SALT_LENGTH);
+  const key = await derive(password, salt);
+  return `${PREFIX}$${salt.toString("base64")}$${key.toString("base64")}`;
 }
 
-/**
- * Verifies a plaintext password against a stored `scrypt$...` hash using
- * constant-time comparison.
- */
 export async function verifyPassword(
   password: string,
-  storedHash: string,
+  stored: string,
 ): Promise<boolean> {
-  const parts = storedHash.split("$");
-  if (parts.length !== 3 || parts[0] !== "scrypt") {
+  const parts = stored.split("$");
+  if (parts.length !== 3 || parts[0] !== PREFIX) return false;
+
+  let salt: Buffer;
+  let expected: Buffer;
+  try {
+    salt = Buffer.from(parts[1], "base64");
+    expected = Buffer.from(parts[2], "base64");
+  } catch {
     return false;
   }
+  if (salt.length === 0 || expected.length !== KEY_LENGTH) return false;
 
-  const [, salt, expectedHex] = parts;
-  if (!salt || !expectedHex) return false;
-
-  const expected = Buffer.from(expectedHex, "hex");
-  const derived = await scryptAsync(password, salt, expected.length);
-
-  if (derived.length !== expected.length) return false;
-  return crypto.timingSafeEqual(derived, expected);
-}
-
-/**
- * SHA-256 hex digest for storing high-entropy reset tokens safely at rest.
- */
-export function hashToken(token: string): string {
-  return crypto.createHash("sha256").update(token).digest("hex");
+  const actual = await derive(password, salt);
+  return timingSafeEqual(actual, expected);
 }

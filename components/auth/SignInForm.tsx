@@ -161,6 +161,14 @@ export default function SignInForm() {
                 {state.message}
               </p>
             )}
+            {state.needsVerification && (
+              <Link
+                href="/verify-email"
+                className="mt-2 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Resend verification email
+              </Link>
+            )}
             <div>
               <Button
                 type="submit"

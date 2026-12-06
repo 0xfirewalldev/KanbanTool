@@ -35,7 +35,7 @@ function ActorAvatar({ name }: { name: string | null }) {
     .slice(0, 2)
     .toUpperCase();
   return (
-    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zinc-950 text-[9px] font-bold text-white">
+    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zinc-950 text-xs font-bold text-white">
       {initials}
     </div>
   );
@@ -63,7 +63,7 @@ export default async function ActivityFeed({
         <Activity className="h-4 w-4 text-zinc-400" />
         <h2 className="text-sm font-semibold text-zinc-900">Activity</h2>
         {entries.length > 0 && (
-          <span className="ml-auto rounded-full bg-zinc-100 px-2 py-0.5 font-mono text-[10px] font-medium text-zinc-500">
+          <span className="ml-auto rounded-full bg-zinc-100 px-2 py-0.5 font-mono text-xs font-medium text-zinc-500">
             {entries.length}
           </span>
         )}
@@ -75,7 +75,7 @@ export default async function ActivityFeed({
           <div className="flex flex-col items-center justify-center gap-2 py-12 px-4 text-center">
             <GitCommitHorizontal className="h-7 w-7 text-zinc-200" />
             <p className="text-xs text-zinc-400">No activity yet.</p>
-            <p className="text-[11px] text-zinc-300">
+            <p className="text-xs text-zinc-300">
               Actions like creating tasks and moving cards will appear here.
             </p>
           </div>
@@ -103,7 +103,7 @@ export default async function ActivityFeed({
                       {verb}
                     </p>
                     {entry.projectName && entry.action !== "project_created" && (
-                      <p className="mt-0.5 text-[10px] text-zinc-400 font-mono truncate">
+                      <p className="mt-0.5 text-xs text-zinc-400 font-mono truncate">
                         {entry.projectName}
                       </p>
                     )}
@@ -111,7 +111,7 @@ export default async function ActivityFeed({
 
                   {/* Time */}
                   <time
-                    className="shrink-0 text-[10px] text-zinc-400 font-mono"
+                    className="shrink-0 text-xs text-zinc-400 font-mono"
                     dateTime={new Date(entry.createdAt).toISOString()}
                   >
                     {relativeTime(entry.createdAt)}

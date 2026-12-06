@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionUserIdFromCookies } from "@/lib/auth/session";
+import { getSessionUserId } from "@/lib/auth/session-user";
 import { rateLimit } from "@/lib/auth/rate-limit";
 import { prisma } from "@/lib/prisma";
 
@@ -13,8 +13,7 @@ function sanitizeFileName(name: string): string {
 
 export async function POST(request: NextRequest) {
   // ── Auth check ───────────────────────────────────────────────────────────────
-  const cookieHeader = request.headers.get("cookie");
-  const userId = await getSessionUserIdFromCookies(cookieHeader);
+  const userId = await getSessionUserId();
   if (!userId) {
     return NextResponse.json(
       { error: "You must be signed in to upload files." },
@@ -174,22 +173,22 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const saved = await prisma.uploadedFile.create({
+  // Persist the bytes in Postgres; reads go through /api/files/[id], which
+  // checks the session and workspace membership.
+  const stored = await prisma.fileObject.create({
     data: {
+      ownerId: userId,
       fileName: safeName,
-      contentType,
-      fileSize: buffer.length,
+      mimeType: contentType,
+      size: buffer.length,
       data: buffer,
-      userId,
     },
     select: { id: true },
   });
 
-  const publicUrl = `/api/files/${saved.id}`;
-
   return NextResponse.json({
-    url: publicUrl,
+    url: `/api/files/${stored.id}`,
     fileName: file.name,
-    fileSize: file.size,
+    fileSize: buffer.length,
   });
 }

@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { getSessionUserId } from "@/lib/auth/session";
+import { getSessionUserId } from "@/lib/auth/session-user";
 import { revalidatePath } from "next/cache";
 
 // Called internally by other server actions — not directly by the client

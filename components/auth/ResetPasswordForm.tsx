@@ -14,27 +14,27 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
-import { updatePassword } from "@/app/actions/reset-password";
+import { resetPassword } from "@/app/actions/reset-password";
 
 type Status = "loading" | "ready" | "submitting" | "success" | "error" | "invalid";
 
 export default function ResetPasswordForm() {
   const router = useRouter();
   const [status, setStatus] = useState<Status>("loading");
-  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
-  // Read the recovery token from the query string: /reset-password?token=...
+  // The reset link is /reset-password?token=...
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const token = params.get("token");
+    const value = params.get("token");
 
     // Defer state updates to avoid synchronous setState inside useEffect body
     setTimeout(() => {
-      if (token) {
-        setAccessToken(token);
+      if (value) {
+        setToken(value);
         setStatus("ready");
         // Clean the token from the URL bar without a navigation
         window.history.replaceState(null, "", window.location.pathname);
@@ -56,12 +56,12 @@ export default function ResetPasswordForm() {
       setErrorMsg("Passwords don't match.");
       return;
     }
-    if (!accessToken) return;
+    if (!token) return;
 
     setStatus("submitting");
 
     try {
-      await updatePassword(accessToken, password);
+      await resetPassword(token, password);
       setStatus("success");
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Something went wrong.");

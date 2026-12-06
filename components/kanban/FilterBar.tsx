@@ -126,7 +126,7 @@ export default function FilterBar({
                       : [...filterLabels, label],
                   )
                 }
-                className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-all cursor-pointer ${
+                className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer ${
                   active
                     ? `${c.bg} ${c.text} ${c.border} shadow-sm`
                     : "bg-white text-zinc-500 border-zinc-200 hover:border-zinc-300"

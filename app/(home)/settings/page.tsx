@@ -1,4 +1,4 @@
-import { getSessionUserId } from "@/lib/auth/session";
+import { getSessionUserId } from "@/lib/auth/session-user";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import SettingsForm from "@/components/SettingsForm";

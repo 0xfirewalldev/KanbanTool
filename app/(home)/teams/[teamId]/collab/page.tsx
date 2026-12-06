@@ -1,6 +1,6 @@
 import TeamChat from "@/components/TeamChat";
 import { getMessages, getTeamDetails, getUserTeams } from "@/app/actions/chat";
-import { getSessionUserId } from "@/lib/auth/session";
+import { getSessionUserId } from "@/lib/auth/session-user";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 

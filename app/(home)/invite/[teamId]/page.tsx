@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getSessionUserId } from "@/lib/auth/session";
+import { getSessionUserId } from "@/lib/auth/session-user";
 import { getTeamInviteInfo } from "@/app/actions/chat";
 import { prisma } from "@/lib/prisma";
 import AcceptInviteClient from "@/components/AcceptInviteClient";

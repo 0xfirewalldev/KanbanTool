@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { getSessionUserId } from "@/lib/auth/session";
+import { getSessionUserId } from "@/lib/auth/session-user";
 import { createNotification } from "@/app/actions/notifications";
 import { logActivity } from "@/app/actions/activity";
 import { isTeamAdmin, toMemberProfiles } from "@/lib/roles";
@@ -509,8 +509,31 @@ export async function addTaskAttachment(
 ) {
   const userId = await verifyTaskAccess(taskId);
 
+  // Only files created through our upload route may be attached, and only the
+  // uploader can attach their own object. This prevents pointing an attachment
+  // at arbitrary URLs (tracking pixels, external redirects) or at another
+  // user's file.
+  const FILE_URL_PREFIX = "/api/files/";
+  if (!fileUrl.startsWith(FILE_URL_PREFIX)) {
+    throw new Error("Invalid attachment URL.");
+  }
+
+  const stored = await prisma.fileObject.findFirst({
+    where: { id: fileUrl.slice(FILE_URL_PREFIX.length), ownerId: userId },
+    select: { fileName: true, size: true },
+  });
+  if (!stored) {
+    throw new Error("File not found. Please upload it again.");
+  }
+
   const attachment = await prisma.attachment.create({
-    data: { fileName, fileUrl, fileSize, taskId, userId },
+    data: {
+      fileName: stored.fileName || fileName,
+      fileUrl,
+      fileSize: stored.size || fileSize,
+      taskId,
+      userId,
+    },
     include: {
       user: { select: { id: true, name: true, email: true, avatarUrl: true } },
     },
@@ -555,7 +578,7 @@ export async function deleteTaskAttachment(attachmentId: string) {
 
   const attachment = await prisma.attachment.findUnique({
     where: { id: attachmentId },
-    select: { userId: true, taskId: true },
+    select: { userId: true, taskId: true, fileUrl: true },
   });
   if (!attachment) throw new Error("Attachment not found.");
   if (attachment.userId !== userId)
@@ -568,6 +591,22 @@ export async function deleteTaskAttachment(attachmentId: string) {
     where: { id: attachment.taskId },
     data: { files: { decrement: 1 } },
   });
+
+  // Remove the stored bytes once no attachment references them.
+  const FILE_URL_PREFIX = "/api/files/";
+  if (attachment.fileUrl.startsWith(FILE_URL_PREFIX)) {
+    const stillReferenced = await prisma.attachment.count({
+      where: { fileUrl: attachment.fileUrl },
+    });
+    if (stillReferenced === 0) {
+      await prisma.fileObject.deleteMany({
+        where: {
+          id: attachment.fileUrl.slice(FILE_URL_PREFIX.length),
+          ownerId: userId,
+        },
+      });
+    }
+  }
 
   revalidatePath("/home");
   return { success: true };

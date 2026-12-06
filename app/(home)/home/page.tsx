@@ -6,7 +6,7 @@ import NotificationBell from "@/components/NotificationBell";
 import HelpPanel from "@/components/HelpPanel";
 import { getNotifications } from "@/app/actions/notifications";
 import { getStats } from "@/app/actions/stats";
-import { getSessionUserId } from "@/lib/auth/session";
+import { getSessionUserId } from "@/lib/auth/session-user";
 import { prisma } from "@/lib/prisma";
 import { getProjects } from "@/app/actions/tasks";
 import { getUserTeams } from "@/app/actions/chat";

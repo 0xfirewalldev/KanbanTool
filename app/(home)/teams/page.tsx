@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getUserTeams } from "@/app/actions/chat";
-import { getSessionUserId } from "@/lib/auth/session";
+import { getSessionUserId } from "@/lib/auth/session-user";
 import CreateWorkspace from "@/components/CreateWorkspace";
 
 interface PageProps {

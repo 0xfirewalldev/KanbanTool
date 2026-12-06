@@ -91,7 +91,7 @@ const FAQ = [
 
 function Kbd({ children }: { children: string }) {
   return (
-    <kbd className="inline-flex h-6 min-w-[24px] items-center justify-center rounded border border-zinc-200 bg-zinc-100 px-1.5 font-mono text-[11px] font-semibold text-zinc-700 shadow-sm">
+    <kbd className="inline-flex h-6 min-w-[24px] items-center justify-center rounded border border-zinc-200 bg-zinc-100 px-1.5 font-mono text-xs font-semibold text-zinc-700 shadow-sm">
       {children}
     </kbd>
   );
@@ -185,7 +185,7 @@ export default function HelpPanel() {
             </div>
             <div>
               <p className="text-sm font-semibold text-zinc-950">Help Center</p>
-              <p className="text-[11px] text-zinc-400">Vertex documentation</p>
+              <p className="text-xs text-zinc-400">Vertex documentation</p>
             </div>
           </div>
           <button
@@ -297,8 +297,8 @@ export default function HelpPanel() {
 
         {/* Footer */}
         <div className="border-t border-zinc-100 px-5 py-4">
-          <p className="text-center text-[11px] text-zinc-400">
-            Vertex · Built with Next.js + Neon
+          <p className="text-center text-xs text-zinc-400">
+            Vertex · Built with Next.js + Prisma + Neon
           </p>
         </div>
       </div>

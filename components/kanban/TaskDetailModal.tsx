@@ -520,7 +520,7 @@ export default function TaskDetailModal({
                     return (
                       <span
                         key={label}
-                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${c.bg} ${c.text} ${c.border}`}
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${c.bg} ${c.text} ${c.border}`}
                       >
                         {label}
                         <button
@@ -584,7 +584,7 @@ export default function TaskDetailModal({
                             : "bg-red-50 border-red-100 text-red-700"
                         }`}
                       >
-                        <span className="font-mono font-bold text-[10px]">
+                        <span className="font-mono font-bold text-xs">
                           {dep.id}
                         </span>
                         <span
@@ -644,7 +644,7 @@ export default function TaskDetailModal({
                   </button>
                 </div>
               ) : (
-                <p className="text-[10px] text-zinc-400 italic font-sans">
+                <p className="text-xs text-zinc-400 italic font-sans">
                   No other active tasks available as blockers.
                 </p>
               )}
@@ -692,7 +692,7 @@ export default function TaskDetailModal({
                 </div>
               ) : comments.length === 0 ? (
                 <div className="text-center py-6 border border-dashed border-zinc-200 rounded-xl bg-zinc-50/50 mb-3">
-                  <p className="text-[11px] text-zinc-400 font-sans italic">
+                  <p className="text-xs text-zinc-400 font-sans italic">
                     No discussions yet. Start the conversation!
                   </p>
                 </div>
@@ -730,7 +730,7 @@ export default function TaskDetailModal({
                             className="w-6 h-6 rounded-full object-cover shrink-0"
                           />
                         ) : (
-                          <div className="w-6 h-6 rounded-full bg-zinc-950 text-white flex items-center justify-center text-[9px] font-bold shrink-0">
+                          <div className="w-6 h-6 rounded-full bg-zinc-950 text-white flex items-center justify-center text-xs font-bold shrink-0">
                             {initials}
                           </div>
                         )}
@@ -739,7 +739,7 @@ export default function TaskDetailModal({
                             <span className="font-semibold text-zinc-800">
                               {authorName}
                             </span>
-                            <span className="text-[9px] text-zinc-400 font-mono">
+                            <span className="text-xs text-zinc-400 font-mono">
                               {timeStr}
                             </span>
                           </div>
@@ -792,7 +792,7 @@ export default function TaskDetailModal({
 
               {attachments.length === 0 ? (
                 <div className="text-center py-4 border border-dashed border-zinc-200 rounded-xl bg-zinc-50/50 mb-3">
-                  <p className="text-[11px] text-zinc-400 font-sans italic">
+                  <p className="text-xs text-zinc-400 font-sans italic">
                     No files attached to this task.
                   </p>
                 </div>
@@ -817,7 +817,7 @@ export default function TaskDetailModal({
                             >
                               {attachment.fileName}
                             </span>
-                            <span className="text-[9px] text-zinc-400 font-mono">
+                            <span className="text-xs text-zinc-400 font-mono">
                               {formatBytes(attachment.fileSize)} • by{" "}
                               {uploaderName}
                             </span>

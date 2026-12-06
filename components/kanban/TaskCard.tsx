@@ -102,17 +102,17 @@ export default function TaskCard({
       >
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-1.5">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+            <span className="font-mono text-xs font-bold uppercase tracking-wider text-zinc-400">
               {task.id}
             </span>
             {isBlocked && (
-              <span className="inline-flex items-center gap-0.5 rounded-sm bg-red-50 border border-red-100 px-1 py-0.5 text-[8px] font-bold uppercase tracking-wider text-red-600">
+              <span className="inline-flex items-center gap-0.5 rounded-sm bg-red-50 border border-red-100 px-1 py-0.5 text-xs font-bold uppercase tracking-wider text-red-600">
                 <AlertTriangle className="h-2.5 w-2.5" />
                 Blocked
               </span>
             )}
           </div>
-          <span className={`rounded-md border px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider ${priorityMeta.badgeClass}`}>
+          <span className={`rounded-md border px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider ${priorityMeta.badgeClass}`}>
             {priorityMeta.label}
           </span>
         </div>
@@ -128,7 +128,7 @@ export default function TaskCard({
               return (
                 <span
                   key={label}
-                  className={`inline-block rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${c.bg} ${c.text} ${c.border}`}
+                  className={`inline-block rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${c.bg} ${c.text} ${c.border}`}
                 >
                   {label}
                 </span>
@@ -138,7 +138,7 @@ export default function TaskCard({
         )}
 
         <div className="flex items-center justify-between border-t border-zinc-50 pt-2 text-zinc-400">
-          <div className="flex items-center gap-2.5 text-[10px] font-medium text-zinc-500">
+          <div className="flex items-center gap-2.5 text-xs font-medium text-zinc-500">
             {task.comments > 0 && (
               <div className="flex items-center gap-1 shrink-0">
                 <MessageSquare aria-hidden="true" className="h-3.5 w-3.5 text-zinc-400" />
@@ -172,12 +172,12 @@ export default function TaskCard({
                 className="h-5 w-5 rounded-full object-cover border border-white shadow-xs shrink-0"
               />
             ) : (
-              <div className="flex h-5 w-5 items-center justify-center rounded-full border border-white bg-zinc-950 text-[8px] font-bold text-white shadow-xs shrink-0">
+              <div className="flex h-5 w-5 items-center justify-center rounded-full border border-white bg-zinc-950 text-xs font-bold text-white shadow-xs shrink-0">
                 {initials}
               </div>
             )
           ) : (
-            <div className="flex h-5 w-5 items-center justify-center rounded-full border border-dashed border-zinc-200 bg-zinc-50 text-[8px] font-medium text-zinc-400 shrink-0">
+            <div className="flex h-5 w-5 items-center justify-center rounded-full border border-dashed border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-400 shrink-0">
               --
             </div>
           )}

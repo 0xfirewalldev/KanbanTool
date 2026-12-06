@@ -66,7 +66,7 @@ export default function TeamSwitcher({ currentTeamId, teams }: TeamSwitcherProps
             onClick={() => setIsOpen(false)}
           />
           <div className="absolute left-0 mt-1.5 w-56 rounded-lg border border-zinc-100 bg-white shadow-lg z-50 py-1 focus:outline-hidden animate-in fade-in slide-in-from-top-1 duration-100">
-            <div className="px-3 py-1.5 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+            <div className="px-3 py-1.5 text-xs font-bold text-zinc-400 uppercase tracking-wider">
               Switch Team Workspace
             </div>
             {teams.map((team) => (
