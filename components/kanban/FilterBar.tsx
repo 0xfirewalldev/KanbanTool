@@ -45,7 +45,7 @@ export default function FilterBar({
     !!searchQuery;
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex w-full min-w-0 flex-wrap items-center gap-3">
       {/* Text search */}
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
@@ -111,7 +111,7 @@ export default function FilterBar({
 
       {/* Label chips */}
       {allLabels.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="scrollbar-thin flex w-full min-w-0 items-center gap-1.5 overflow-x-auto pb-0.5 sm:w-auto">
           {allLabels.map((label) => {
             const active = filterLabels.includes(label);
             const c = getLabelColor(label);
@@ -126,7 +126,7 @@ export default function FilterBar({
                       : [...filterLabels, label],
                   )
                 }
-                className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer ${
                   active
                     ? `${c.bg} ${c.text} ${c.border} shadow-sm`
                     : "bg-white text-zinc-500 border-zinc-200 hover:border-zinc-300"

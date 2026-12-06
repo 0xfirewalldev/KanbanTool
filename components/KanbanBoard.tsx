@@ -415,10 +415,10 @@ export default function KanbanBoard({
         </div>
 
         {/* Action and Filter Controls Group Container */}
-        <div className="flex flex-wrap items-center gap-3 lg:justify-end">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-3 lg:w-auto lg:justify-end">
           {/* Filters Context — aligns inline fields explicitly */}
           {viewMode === "board" && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex w-full min-w-0 flex-wrap items-center gap-2">
               <FilterBar
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
