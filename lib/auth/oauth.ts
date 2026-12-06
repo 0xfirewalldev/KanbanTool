@@ -1,15 +1,16 @@
 /**
- * OAuth via Supabase Auth — PKCE flow
+ * Direct OAuth 2.0 (Google PKCE & GitHub) — no third-party auth proxy.
  * Supports: google | github
  */
 
 import { prisma } from "@/lib/prisma";
-import { isUniqueViolation } from "@/lib/validation";
 
-// ── PKCE helpers ──────────────────────────────────────────────────────────────
+export type OAuthProvider = "google" | "github";
 
-function base64urlEncode(buf: ArrayBuffer): string {
-  return Buffer.from(buf)
+// ── PKCE & State helpers ──────────────────────────────────────────────────────
+
+function base64urlEncode(buf: ArrayBuffer | Uint8Array): string {
+  return Buffer.from(buf instanceof Uint8Array ? buf : new Uint8Array(buf))
     .toString("base64")
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
@@ -21,7 +22,7 @@ export async function generatePKCE(): Promise<{
   challenge: string;
 }> {
   const verifierBytes = crypto.getRandomValues(new Uint8Array(32));
-  const verifier = base64urlEncode(verifierBytes.buffer as ArrayBuffer);
+  const verifier = base64urlEncode(verifierBytes);
 
   const challengeBytes = await crypto.subtle.digest(
     "SHA-256",
@@ -32,154 +33,266 @@ export async function generatePKCE(): Promise<{
   return { verifier, challenge };
 }
 
+export function generateOAuthState(): string {
+  return base64urlEncode(crypto.getRandomValues(new Uint8Array(16)));
+}
+
 // ── Authorize URL ─────────────────────────────────────────────────────────────
 
 export function buildAuthorizeUrl({
-  supabaseUrl,
-  supabaseAnonKey,
+  provider,
   codeChallenge,
+  state,
   redirectTo,
-  provider = "google",
 }: {
-  supabaseUrl: string;
-  supabaseAnonKey: string;
+  provider: OAuthProvider;
   codeChallenge: string;
+  state: string;
   redirectTo: string;
-  provider?: "google" | "github";
-}): string {
+}): { url: string } | { error: string } {
+  if (provider === "google") {
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    if (!clientId) {
+      return { error: "Google OAuth is not configured (missing GOOGLE_CLIENT_ID)." };
+    }
+
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: redirectTo,
+      response_type: "code",
+      scope: "openid email profile",
+      code_challenge: codeChallenge,
+      code_challenge_method: "S256",
+      state,
+      prompt: "select_account",
+    });
+
+    return { url: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}` };
+  }
+
+  const clientId = process.env.GITHUB_CLIENT_ID;
+  if (!clientId) {
+    return { error: "GitHub OAuth is not configured (missing GITHUB_CLIENT_ID)." };
+  }
+
   const params = new URLSearchParams({
-    provider,
-    redirect_to: redirectTo,
-    code_challenge: codeChallenge,
-    code_challenge_method: "s256",
-    flow_type: "pkce",
-    apikey: supabaseAnonKey,
+    client_id: clientId,
+    redirect_uri: redirectTo,
+    scope: "read:user user:email",
+    state,
   });
 
-  return `${supabaseUrl}/auth/v1/authorize?${params.toString()}`;
+  return { url: `https://github.com/login/oauth/authorize?${params.toString()}` };
 }
 
 // ── Token exchange ────────────────────────────────────────────────────────────
 
 export type OAuthUser = {
-  id: string;
   email: string;
   name: string;
   avatarUrl: string | null;
 };
 
-export async function exchangeCodeForUser({
+async function exchangeGoogleCode({
   code,
   codeVerifier,
+  redirectUri,
 }: {
   code: string;
   codeVerifier: string;
+  redirectUri: string;
 }): Promise<{ user: OAuthUser } | { error: string }> {
-  const supabaseUrl =
-    process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey =
-    process.env.SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
 
-  if (!supabaseUrl || !supabaseAnonKey) {
-    return { error: "Supabase env vars not configured." };
+  if (!clientId || !clientSecret) {
+    return { error: "Google OAuth credentials are not configured." };
   }
 
-  const res = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=pkce`, {
+  const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
-    headers: {
-      apikey: supabaseAnonKey,
-      Authorization: `Bearer ${supabaseAnonKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ auth_code: code, code_verifier: codeVerifier }),
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      code,
+      code_verifier: codeVerifier,
+      redirect_uri: redirectUri,
+      grant_type: "authorization_code",
+    }),
   });
 
-  const payload = (await res.json().catch(() => null)) as {
+  const tokenPayload = (await tokenRes.json().catch(() => null)) as {
+    access_token?: string;
     error?: string;
     error_description?: string;
-    user?: {
-      id?: string;
-      email?: string;
-      user_metadata?: {
-        full_name?: string;
-        name?: string;
-        user_name?: string;   // GitHub
-        avatar_url?: string;
-        picture?: string;
-      };
-    };
   } | null;
 
-  if (!res.ok || !payload) {
+  if (!tokenRes.ok || !tokenPayload?.access_token) {
     return {
       error:
-        payload?.error_description ??
-        payload?.error ??
-        "Failed to exchange OAuth code.",
+        tokenPayload?.error_description ??
+        tokenPayload?.error ??
+        "Failed to exchange Google OAuth code.",
     };
   }
 
-  const userId = payload.user?.id;
-  const email = payload.user?.email;
+  const userRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+    headers: { Authorization: `Bearer ${tokenPayload.access_token}` },
+  });
 
-  if (!userId || !email) {
-    return { error: "Supabase did not return a valid user." };
+  const profile = (await userRes.json().catch(() => null)) as {
+    email?: string;
+    name?: string;
+    picture?: string;
+  } | null;
+
+  if (!userRes.ok || !profile?.email) {
+    return { error: "Google did not return a valid email address." };
   }
 
-  const meta = payload.user?.user_metadata ?? {};
-  // GitHub returns user_name, Google returns full_name — handle both
-  const name =
-    meta.full_name ?? meta.name ?? meta.user_name ?? email.split("@")[0];
-  const avatarUrl = meta.avatar_url ?? meta.picture ?? null;
+  return {
+    user: {
+      email: profile.email.toLowerCase(),
+      name: profile.name ?? profile.email.split("@")[0],
+      avatarUrl: profile.picture ?? null,
+    },
+  };
+}
 
-  return { user: { id: userId, email, name, avatarUrl } };
+async function exchangeGitHubCode({
+  code,
+  redirectUri,
+}: {
+  code: string;
+  redirectUri: string;
+}): Promise<{ user: OAuthUser } | { error: string }> {
+  const clientId = process.env.GITHUB_CLIENT_ID;
+  const clientSecret = process.env.GITHUB_CLIENT_SECRET;
+
+  if (!clientId || !clientSecret) {
+    return { error: "GitHub OAuth credentials are not configured." };
+  }
+
+  const tokenRes = await fetch("https://github.com/login/oauth/access_token", {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      code,
+      redirect_uri: redirectUri,
+    }),
+  });
+
+  const tokenPayload = (await tokenRes.json().catch(() => null)) as {
+    access_token?: string;
+    error?: string;
+    error_description?: string;
+  } | null;
+
+  if (!tokenRes.ok || !tokenPayload?.access_token) {
+    return {
+      error:
+        tokenPayload?.error_description ??
+        tokenPayload?.error ??
+        "Failed to exchange GitHub OAuth code.",
+    };
+  }
+
+  const ghHeaders = {
+    Authorization: `Bearer ${tokenPayload.access_token}`,
+    Accept: "application/vnd.github+json",
+    "User-Agent": "Vertex-Kanban",
+  };
+
+  const userRes = await fetch("https://api.github.com/user", {
+    headers: ghHeaders,
+  });
+
+  const ghUser = (await userRes.json().catch(() => null)) as {
+    email?: string | null;
+    name?: string | null;
+    login?: string;
+    avatar_url?: string | null;
+  } | null;
+
+  if (!userRes.ok || !ghUser) {
+    return { error: "GitHub did not return a valid user profile." };
+  }
+
+  let email = ghUser.email ?? null;
+  if (!email) {
+    const emailsRes = await fetch("https://api.github.com/user/emails", {
+      headers: ghHeaders,
+    });
+    const emails = (await emailsRes.json().catch(() => null)) as Array<{
+      email: string;
+      primary: boolean;
+      verified: boolean;
+    }> | null;
+
+    if (Array.isArray(emails)) {
+      const primaryVerified = emails.find((e) => e.primary && e.verified);
+      const anyVerified = emails.find((e) => e.verified);
+      email = primaryVerified?.email ?? anyVerified?.email ?? null;
+    }
+  }
+
+  if (!email) {
+    return { error: "GitHub did not return a verified email address." };
+  }
+
+  return {
+    user: {
+      email: email.toLowerCase(),
+      name: ghUser.name ?? ghUser.login ?? email.split("@")[0],
+      avatarUrl: ghUser.avatar_url ?? null,
+    },
+  };
+}
+
+export async function exchangeCodeForUser({
+  provider,
+  code,
+  codeVerifier,
+  redirectUri,
+}: {
+  provider: OAuthProvider;
+  code: string;
+  codeVerifier: string;
+  redirectUri: string;
+}): Promise<{ user: OAuthUser } | { error: string }> {
+  if (provider === "google") {
+    return exchangeGoogleCode({ code, codeVerifier, redirectUri });
+  }
+  return exchangeGitHubCode({ code, redirectUri });
 }
 
 // ── Prisma profile sync ───────────────────────────────────────────────────────
 
 /**
- * Ensures a Profile row exists for the authenticated OAuth user and returns the
- * profile id that should own the session cookie.
- *
- * If the email already exists under a different profile id, that existing row is
- * kept (with all of its attached team/project/task data) and only its name and
- * avatar are refreshed. Re-keying a primary key would violate every foreign key
- * that references it.
+ * Ensures a Profile row exists for the authenticated OAuth user (matched by
+ * email) and returns its profile id for the session cookie.
  */
 export async function upsertOAuthProfile(user: OAuthUser): Promise<string> {
-  try {
-    await prisma.profile.upsert({
-      where: { id: user.id },
-      create: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        avatarUrl: user.avatarUrl,
-      },
-      update: {
-        email: user.email,
-        name: user.name,
-        ...(user.avatarUrl ? { avatarUrl: user.avatarUrl } : {}),
-      },
-    });
-    return user.id;
-  } catch (err: unknown) {
-    // P2002 — email already exists under a different id
-    if (!isUniqueViolation(err)) throw err;
+  const email = user.email.toLowerCase();
+  const profile = await prisma.profile.upsert({
+    where: { email },
+    create: {
+      email,
+      name: user.name,
+      avatarUrl: user.avatarUrl,
+    },
+    update: {
+      name: user.name,
+      ...(user.avatarUrl ? { avatarUrl: user.avatarUrl } : {}),
+    },
+    select: { id: true },
+  });
 
-    const existing = await prisma.profile.findUnique({
-      where: { email: user.email },
-      select: { id: true },
-    });
-    if (!existing) throw err;
-
-    await prisma.profile.update({
-      where: { id: existing.id },
-      data: {
-        name: user.name,
-        ...(user.avatarUrl ? { avatarUrl: user.avatarUrl } : {}),
-      },
-    });
-    return existing.id;
-  }
+  return profile.id;
 }

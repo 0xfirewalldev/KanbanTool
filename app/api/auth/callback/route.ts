@@ -1,19 +1,27 @@
 /**
  * GET /api/auth/callback
- * Supabase redirects here after Google or GitHub OAuth approval.
+ * Google or GitHub OAuth redirects here after approval.
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { exchangeCodeForUser, upsertOAuthProfile } from "@/lib/auth/oauth";
+import {
+  exchangeCodeForUser,
+  type OAuthProvider,
+  upsertOAuthProfile,
+} from "@/lib/auth/oauth";
 import { setSessionCookie } from "@/lib/auth/session";
 
 export const runtime = "nodejs";
 
 const VERIFIER_COOKIE = "oauth_verifier";
+const STATE_COOKIE = "oauth_state";
+const PROVIDER_COOKIE = "oauth_provider";
 const REDIRECT_COOKIE = "oauth_redirect";
 
 function clearOAuthCookies(response: NextResponse) {
   response.cookies.set(VERIFIER_COOKIE, "", { maxAge: 0, path: "/" });
+  response.cookies.set(STATE_COOKIE, "", { maxAge: 0, path: "/" });
+  response.cookies.set(PROVIDER_COOKIE, "", { maxAge: 0, path: "/" });
   response.cookies.set(REDIRECT_COOKIE, "", { maxAge: 0, path: "/" });
 }
 
@@ -39,9 +47,20 @@ export async function GET(request: NextRequest) {
   }
 
   const codeVerifier = request.cookies.get(VERIFIER_COOKIE)?.value;
+  const expectedState = request.cookies.get(STATE_COOKIE)?.value;
+  const provider = request.cookies.get(PROVIDER_COOKIE)?.value as
+    | OAuthProvider
+    | undefined;
   const redirectTo = request.cookies.get(REDIRECT_COOKIE)?.value ?? "/home";
+  const returnedState = searchParams.get("state");
 
-  if (!codeVerifier) {
+  if (
+    !codeVerifier ||
+    !expectedState ||
+    !returnedState ||
+    expectedState !== returnedState ||
+    (provider !== "google" && provider !== "github")
+  ) {
     const url = new URL("/signIn", appUrl);
     url.searchParams.set("error", "OAuth session expired. Please try again.");
     const res = NextResponse.redirect(url);
@@ -49,7 +68,13 @@ export async function GET(request: NextRequest) {
     return res;
   }
 
-  const result = await exchangeCodeForUser({ code, codeVerifier });
+  const redirectUri = `${appUrl.replace(/\/$/, "")}/api/auth/callback`;
+  const result = await exchangeCodeForUser({
+    provider,
+    code,
+    codeVerifier,
+    redirectUri,
+  });
 
   if ("error" in result) {
     const url = new URL("/signIn", appUrl);
@@ -71,8 +96,6 @@ export async function GET(request: NextRequest) {
     return res;
   }
 
-  // Sign the cookie with the *profile* that owns the data, which may be an
-  // existing row when the email already existed under a different auth id.
   await setSessionCookie(profileId);
 
   // Guard against open redirect

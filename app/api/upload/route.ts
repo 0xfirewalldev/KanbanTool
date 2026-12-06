@@ -1,22 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserIdFromCookies } from "@/lib/auth/session";
 import { rateLimit } from "@/lib/auth/rate-limit";
-
-const BUCKET = "task-attachments";
-
-function getStorageConfig() {
-  const supabaseUrl =
-    process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-  const serviceKey = process.env.SUPABASE_SERVICE_KEY ?? "";
-
-  if (!supabaseUrl) return { error: "SUPABASE_URL is not configured." };
-  if (!serviceKey) {
-    return {
-      error: "SUPABASE_SERVICE_KEY is not configured. Add it to your .env file.",
-    };
-  }
-  return { supabaseUrl, serviceKey };
-}
+import { prisma } from "@/lib/prisma";
 
 /** Strips non-ASCII, spaces and path-separator characters from a filename. */
 function sanitizeFileName(name: string): string {
@@ -35,12 +20,6 @@ export async function POST(request: NextRequest) {
       { error: "You must be signed in to upload files." },
       { status: 401 },
     );
-  }
-
-  // ── Storage config ───────────────────────────────────────────────────────────
-  const config = getStorageConfig();
-  if ("error" in config) {
-    return NextResponse.json({ error: config.error }, { status: 500 });
   }
 
   const MAX_BYTES = 20 * 1024 * 1024; // 20 MB
@@ -92,13 +71,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // ── Scope path to the authenticated user ─────────────────────────────────────
-  // Prefix with userId so files are namespaced per user.
-  // This means:
-  //   - Users cannot overwrite each other's files (IDOR write)
-  //   - Storage bucket policies can restrict reads to the owning user if needed
   const safeName = sanitizeFileName(file.name);
-  const objectPath = `${userId}/${Date.now()}-${safeName}`;
   const buffer = Buffer.from(await file.arrayBuffer());
 
   if (buffer.length > MAX_BYTES) {
@@ -201,31 +174,18 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const uploadUrl = `${config.supabaseUrl}/storage/v1/object/${BUCKET}/${objectPath}`;
-
-  const uploadResponse = await fetch(uploadUrl, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${config.serviceKey}`,
-      apikey: config.serviceKey,
-      "Content-Type": contentType,
-      "x-upsert": "false",
+  const saved = await prisma.uploadedFile.create({
+    data: {
+      fileName: safeName,
+      contentType,
+      fileSize: buffer.length,
+      data: buffer,
+      userId,
     },
-    body: buffer,
+    select: { id: true },
   });
 
-  if (!uploadResponse.ok) {
-    const payload = await uploadResponse.json().catch(() => null);
-    const msg =
-      payload?.error?.message ??
-      payload?.message ??
-      payload?.error ??
-      "Storage upload failed.";
-    console.error("[upload] Supabase Storage error:", msg);
-    return NextResponse.json({ error: msg }, { status: 500 });
-  }
-
-  const publicUrl = `${config.supabaseUrl}/storage/v1/object/public/${BUCKET}/${objectPath}`;
+  const publicUrl = `/api/files/${saved.id}`;
 
   return NextResponse.json({
     url: publicUrl,

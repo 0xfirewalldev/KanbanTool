@@ -149,62 +149,13 @@ export async function createTeam(name: string) {
   }
 
   // Guard: ensure a Profile row exists for this session user.
-  // Missing profiles happen when test scripts create Supabase auth users
-  // directly, bypassing the sign-up flow that writes the Profile row.
   const existing = await prisma.profile.findUnique({ where: { id: userId } });
   if (!existing) {
-    const supabaseUrl =
-      process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-    const serviceKey = process.env.SUPABASE_SERVICE_KEY ?? "";
-
-    if (!supabaseUrl || !serviceKey) {
-      throw new Error(
-        "Your account profile is missing. Please sign out and sign back in to fix this.",
-      );
-    }
-
-    // Fetch the auth user record from Supabase using the service key
-    const res = await fetch(`${supabaseUrl}/auth/v1/admin/users/${userId}`, {
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-      },
-    });
-
-    if (!res.ok) {
-      // Log the actual Supabase error for debugging
-      const errBody = await res.json().catch(() => null);
-      console.error("[createTeam] Supabase admin user lookup failed:", {
-        status: res.status,
-        userId,
-        body: errBody,
-      });
-
-      // 404 means the auth user was deleted (e.g. leftover test accounts).
-      // Clear the stale session so the user is prompted to sign in fresh.
-      const { clearSessionCookie } = await import("@/lib/auth/session");
-      await clearSessionCookie();
-
-      throw new Error(
-        res.status === 404
-          ? "This account no longer exists. Please sign up or sign in with a different account."
-          : "Your account profile could not be recovered. Please sign out and sign back in.",
-      );
-    }
-
-    const authUser = (await res.json()) as {
-      id: string;
-      email: string;
-      user_metadata?: { name?: string };
-    };
-
-    await prisma.profile.create({
-      data: {
-        id: authUser.id,
-        email: authUser.email,
-        name: authUser.user_metadata?.name ?? authUser.email.split("@")[0],
-      },
-    });
+    const { clearSessionCookie } = await import("@/lib/auth/session");
+    await clearSessionCookie();
+    throw new Error(
+      "This account no longer exists. Please sign up or sign in with a different account.",
+    );
   }
 
   // Create the team and connect ONLY the creator. Additional members join

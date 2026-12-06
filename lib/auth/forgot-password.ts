@@ -1,3 +1,7 @@
+import crypto from "node:crypto";
+import { prisma } from "@/lib/prisma";
+import { hashToken } from "./password";
+
 export type ForgotPasswordState = {
   status: "idle" | "success" | "error";
   message?: string;
@@ -8,24 +12,44 @@ export type ResetPasswordState = {
   message?: string;
 };
 
-function getSupabaseAuthConfig() {
-  const supabaseUrl =
-    process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey =
-    process.env.SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const RESET_TTL_MS = 1000 * 60 * 60; // 1 hour
 
-  if (!supabaseUrl || !supabaseAnonKey) {
-    return {
-      error:
-        "Supabase auth is not configured. Add SUPABASE_URL and SUPABASE_ANON_KEY to your environment.",
-    };
+async function sendResetEmail(to: string, resetUrl: string): Promise<void> {
+  const resendApiKey = process.env.RESEND_API_KEY;
+  if (!resendApiKey) {
+    if (process.env.NODE_ENV !== "production") {
+      console.info(`[forgot-password] Password reset link for ${to}: ${resetUrl}`);
+    } else {
+      console.warn(
+        "[forgot-password] RESEND_API_KEY is not set; password reset email was not sent.",
+      );
+    }
+    return;
   }
 
-  return { supabaseUrl, supabaseAnonKey };
+  const from = process.env.EMAIL_FROM ?? "Vertex <onboarding@resend.dev>";
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${resendApiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from,
+      to: [to],
+      subject: "Reset your Vertex password",
+      html: `<p>You requested a password reset for your Vertex account.</p><p><a href="${resetUrl}">Reset your password</a></p><p>This link expires in 1 hour. If you did not request this, you can safely ignore this email.</p>`,
+    }),
+  });
+
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    console.error("[forgot-password] Resend API error:", res.status, body);
+  }
 }
 
 export async function requestPasswordReset(
-  email: string
+  email: string,
 ): Promise<ForgotPasswordState> {
   const trimmed = email.trim().toLowerCase();
 
@@ -33,40 +57,31 @@ export async function requestPasswordReset(
     return { status: "error", message: "Enter a valid email address." };
   }
 
-  const config = getSupabaseAuthConfig();
-  if ("error" in config) {
-    return { status: "error", message: config.error };
-  }
-
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
-  const recoverUrl = new URL(`${config.supabaseUrl}/auth/v1/recover`);
-  if (appUrl) {
-    recoverUrl.searchParams.set("redirect_to", `${appUrl}/reset-password`);
-  }
-
-  const response = await fetch(recoverUrl.toString(), {
-    method: "POST",
-    headers: {
-      apikey: config.supabaseAnonKey,
-      Authorization: `Bearer ${config.supabaseAnonKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ email: trimmed }),
+  const profile = await prisma.profile.findUnique({
+    where: { email: trimmed },
+    select: { id: true, email: true },
   });
 
-  // Supabase returns 200 even for unknown emails (security best practice —
-  // never confirm whether an email is registered).
-  if (!response.ok) {
-    const payload = await response.json().catch(() => null);
-    const msg =
-      payload?.msg ??
-      payload?.message ??
-      payload?.error_description ??
-      payload?.error ??
-      "Could not send reset email. Please try again.";
-    return { status: "error", message: msg };
+  if (profile) {
+    const rawToken = crypto.randomBytes(32).toString("base64url");
+    const tokenHash = hashToken(rawToken);
+    const expiresAt = new Date(Date.now() + RESET_TTL_MS);
+
+    await prisma.passwordResetToken.create({
+      data: {
+        tokenHash,
+        userId: profile.id,
+        expiresAt,
+      },
+    });
+
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+    const resetUrl = `${appUrl.replace(/\/$/, "")}/reset-password?token=${encodeURIComponent(rawToken)}`;
+
+    await sendResetEmail(profile.email, resetUrl);
   }
 
+  // Always return success to avoid leaking whether an email is registered.
   return {
     status: "success",
     message:

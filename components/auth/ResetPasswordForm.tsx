@@ -26,17 +26,14 @@ export default function ResetPasswordForm() {
   const [confirm, setConfirm] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
-  // Supabase puts the recovery token in the URL hash:
-  // /reset-password#access_token=...&type=recovery
+  // Read the recovery token from the query string: /reset-password?token=...
   useEffect(() => {
-    const hash = window.location.hash.slice(1);
-    const params = new URLSearchParams(hash);
-    const token = params.get("access_token");
-    const type = params.get("type");
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("token");
 
     // Defer state updates to avoid synchronous setState inside useEffect body
     setTimeout(() => {
-      if (token && type === "recovery") {
+      if (token) {
         setAccessToken(token);
         setStatus("ready");
         // Clean the token from the URL bar without a navigation
